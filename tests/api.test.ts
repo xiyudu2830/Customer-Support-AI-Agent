@@ -1,0 +1,101 @@
+import { describe, it, expect } from "vitest";
+import { api } from "../src/server/app";
+function req(path: string, body?: unknown, cookie?: string, origin?: string) {
+  return new Request(`http://localhost${path}`, {
+    method: body !== undefined ? "POST" : "GET",
+    headers: {
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(cookie ? { cookie } : {}),
+      ...(origin ? { origin } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+}
+async function session() {
+  const r = await api(req("/api/session"), {});
+  return {
+    data: await r.json(),
+    cookie: r.headers.get("set-cookie")!.split(";")[0],
+  };
+}
+describe("Session and streaming API", () => {
+  it("sets an HttpOnly session cookie and restores server history", async () => {
+    const s = await session();
+    expect(s.cookie).toContain("relay_session");
+    const restored = await api(req("/api/session", undefined, s.cookie), {});
+    expect((await restored.json()).id).toBe(s.data.id);
+  });
+  it("does not accept a forged session", async () => {
+    const r = await api(
+      req(
+        "/api/chat",
+        { message: "refund" },
+        "relay_session=00000000-0000-0000-0000-000000000000",
+      ),
+      {},
+    );
+    expect(r.status).toBe(401);
+  });
+  it("blocks cross-origin mutations", async () => {
+    const r = await api(
+      req(
+        "/api/session",
+        { profile: "pro" },
+        undefined,
+        "https://other.example",
+      ),
+      {},
+    );
+    expect(r.status).toBe(403);
+  });
+  it("validates message payloads", async () => {
+    const s = await session();
+    const r = await api(
+      req("/api/chat", { message: { text: "invalid" } }, s.cookie),
+      {},
+    );
+    expect(r.status).toBe(400);
+  });
+  it("rejects unknown profile names", async () => {
+    const r = await api(req("/api/session", { profile: "administrator" }), {});
+    expect(r.status).toBe(400);
+  });
+  it("streams real step events and stores the completed conversation", async () => {
+    const s = await session();
+    const r = await api(
+      req("/api/chat", { message: "What is my refund policy?" }, s.cookie),
+      {},
+    );
+    expect(r.headers.get("content-type")).toBe("text/event-stream");
+    const text = await r.text();
+    expect(text).toContain("event: step");
+    expect(text).toContain("event: delta");
+    expect(text).toContain("event: done");
+    const data = await (
+      await api(req("/api/session", undefined, s.cookie), {})
+    ).json();
+    expect(data.messages).toHaveLength(2);
+    expect(data.busyUntil).toBe(0);
+  }, 10000);
+  it("prevents concurrent turns from racing", async () => {
+    const s = await session();
+    const first = await api(
+      req("/api/chat", { message: "Hello" }, s.cookie),
+      {},
+    );
+    const second = await api(
+      req("/api/chat", { message: "Second" }, s.cookie),
+      {},
+    );
+    expect(second.status).toBe(409);
+    await first.text();
+  }, 10000);
+  it("bounds request bodies even without Content-Length", async () => {
+    const s = await session();
+    const r = await api(
+      req("/api/chat", { message: "a".repeat(17000) }, s.cookie),
+      {},
+    );
+    expect(r.status).toBe(400);
+  });
+});

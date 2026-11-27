@@ -1,0 +1,105 @@
+export type Tier = "starter" | "pro" | "enterprise";
+export type Scenario = "none" | "timeout" | "rate_limit" | "tool_failure";
+export interface Profile {
+  id: string;
+  name: string;
+  email: string;
+  company: string;
+  tier: Tier;
+  contract: "active" | "expired";
+  verified: boolean;
+}
+export interface Citation {
+  id: string;
+  title: string;
+  section: string;
+  content: string;
+  score: number;
+  tier: string;
+}
+export interface Step {
+  id: string;
+  name: string;
+  status: "running" | "done" | "error";
+  detail: string;
+  duration?: number;
+  output?: unknown;
+}
+export interface Metrics {
+  latencyMs: number;
+  firstTokenMs: number;
+  inputTokens: number;
+  outputTokens: number;
+  cost: number;
+  tokensEstimated: boolean;
+  model: string;
+  confidence: number;
+  retrieval: string;
+  traceId: string;
+}
+export interface Trace {
+  system: string;
+  context: string;
+  historyTurns: number;
+  verification: string;
+  tools: string[];
+}
+export interface Action {
+  id: string;
+  type: string;
+  status: string;
+  detail: string;
+}
+export interface Message {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  mode?: "chat" | "voice";
+  steps?: Step[];
+  citations?: Citation[];
+  metrics?: Metrics;
+  trace?: Trace;
+  action?: Action;
+  escalated?: boolean;
+  interrupted?: boolean;
+  createdAt: string;
+}
+export interface Session {
+  id: string;
+  profile: Profile;
+  messages: Message[];
+  actions: Action[];
+  createdAt: string;
+  revision: number;
+  busyUntil?: number;
+}
+export interface Env {
+  OPENAI_API_KEY?: string;
+  OPENAI_MODEL?: string;
+  OPENAI_TIMEOUT_MS?: string;
+  QDRANT_URL?: string;
+  QDRANT_API_KEY?: string;
+  QDRANT_COLLECTION?: string;
+  INPUT_COST_PER_MILLION?: string;
+  OUTPUT_COST_PER_MILLION?: string;
+  DB?: D1Database;
+  DEV_ORIGIN?: string;
+}
+export interface D1Database {
+  prepare(sql: string): {
+    bind(...values: unknown[]): {
+      first<T>(): Promise<T | null>;
+      run(): Promise<{ meta: { changes: number } }>;
+    };
+    first<T>(): Promise<T | null>;
+  };
+}
+export type AgentEvent =
+  | { type: "step"; data: Step }
+  | { type: "delta"; data: { text: string } }
+  | { type: "sources"; data: Citation[] }
+  | { type: "metrics"; data: Metrics }
+  | { type: "trace"; data: Trace }
+  | { type: "action"; data: Action }
+  | { type: "done"; data: { message: Message; session: Session } }
+  | { type: "error"; data: { message: string } };

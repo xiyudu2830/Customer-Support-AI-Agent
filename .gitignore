@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.data/
+.openai/*
+!.openai/hosting.json
+coverage/
+*.log
+.DS_Store
