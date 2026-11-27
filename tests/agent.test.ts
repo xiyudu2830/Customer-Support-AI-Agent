@@ -95,6 +95,24 @@ describe("Grounded support orchestration", () => {
     expect(r.action?.type).toBe("refund");
     expect(r.mode).toBe("voice");
   });
+  it("recalls a completed action when its status is requested in voice mode", async () => {
+    const s = await newSession({});
+    const first = await run("Please issue my refund", s);
+    s.actions.push(first.result.action!);
+    const answer = await runAgent(
+      s,
+      "What is the status of that refund?",
+      "voice",
+      "none",
+      {},
+      signal(),
+      () => {},
+      true,
+    );
+    expect(answer.content).toContain(first.result.action!.id);
+    expect(answer.content).toContain("completed");
+    expect(answer.action).toBeUndefined();
+  });
   it("escalates out-of-scope questions", async () => {
     const { result } = await run("What is the weather in Paris tomorrow?");
     expect(result.escalated).toBe(true);

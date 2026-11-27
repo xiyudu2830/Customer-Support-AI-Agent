@@ -60,6 +60,10 @@ describe("Session and streaming API", () => {
     const r = await api(req("/api/session", { profile: "administrator" }), {});
     expect(r.status).toBe(400);
   });
+  it("rejects inherited object properties as profile names", async () => {
+    const r = await api(req("/api/session", { profile: "__proto__" }), {});
+    expect(r.status).toBe(400);
+  });
   it("streams real step events and stores the completed conversation", async () => {
     const s = await session();
     const r = await api(

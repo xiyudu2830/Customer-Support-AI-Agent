@@ -69,9 +69,7 @@ function demoAnswer(
   if (/^(hi|hello|hey)[!.\s]*$/i.test(query))
     return "Hi, I’m Relay. I can help with your subscription, refund eligibility, API integrations, or billing. What can I help you with?";
   if (
-    /(?:that|it|refund|reference|ticket).{0,25}(?:status|reference|happen)|what (?:did|was)/i.test(
-      query,
-    ) &&
+    /\b(status|reference|receipt)\b|what (?:happened|did|was)/i.test(query) &&
     lastAction
   )
     return `Your last simulated action: **${lastAction.detail}**\n\nReference: \`${lastAction.id}\`. The status is **${lastAction.status}**.`;

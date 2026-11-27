@@ -53,7 +53,8 @@ export async function api(request: Request, env: Env): Promise<Response> {
     const body = await parseBody(request);
     if (!body) return json({ error: "Invalid request" }, 400);
     const key = String(body.profile || "pro");
-    if (!(key in profiles)) return json({ error: "Unknown demo profile" }, 400);
+    if (!Object.hasOwn(profiles, key))
+      return json({ error: "Unknown demo profile" }, 400);
     const session = await newSession(env, key as ProfileKey);
     return json(session, 200, { "Set-Cookie": cookie(session.id, url) });
   }
