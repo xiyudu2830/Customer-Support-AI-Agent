@@ -137,6 +137,7 @@ function App() {
       async () => {},
     );
   const stop = useCallback(() => {
+    if (!controller.current) return;
     generation.current++;
     controller.current?.abort();
     controller.current = null;
@@ -367,7 +368,7 @@ function App() {
             relay<span className="brand-period">.</span>
           </span>
         </a>
-        <button className="workspace">
+        <button className="workspace" onClick={() => setView("settings")}>
           <span className="workspace-avatar">A</span>
           <span>
             Acme workspace<small>Support operations</small>

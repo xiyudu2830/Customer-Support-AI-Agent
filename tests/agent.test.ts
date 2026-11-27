@@ -186,26 +186,24 @@ describe("Vector retrieval", () => {
     expect(localSearch(q, "pro")[0].score).toBeGreaterThanOrEqual(THRESHOLD);
   });
   it("sends tier filter and vectors to the Qdrant query endpoint", async () => {
-    const mock = vi
-      .fn()
-      .mockResolvedValue(
-        Response.json({
-          result: {
-            points: [
-              {
-                score: 0.8,
-                payload: {
-                  id: "api-pro",
-                  title: "Pro API",
-                  section: "API",
-                  tier: "pro",
-                  content: "120 requests per minute",
-                },
+    const mock = vi.fn().mockResolvedValue(
+      Response.json({
+        result: {
+          points: [
+            {
+              score: 0.8,
+              payload: {
+                id: "api-pro",
+                title: "Pro API",
+                section: "API",
+                tier: "pro",
+                content: "120 requests per minute",
               },
-            ],
-          },
-        }),
-      );
+            },
+          ],
+        },
+      }),
+    );
     vi.stubGlobal("fetch", mock);
     const r = await retrieve("API rate limits", "pro", {
       QDRANT_URL: "https://qdrant.example",
