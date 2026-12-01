@@ -2,6 +2,7 @@ import { runAgent } from "./agent";
 import { policies } from "./policies";
 import { createStore, newSession, profiles, type ProfileKey } from "./store";
 import type { AgentEvent, Env, Scenario } from "../shared";
+import { modelProvider } from "./provider";
 const json = (
   data: unknown,
   status = 200,
@@ -38,9 +39,10 @@ export async function api(
   if (path === "/api/health")
     return json({
       status: "ok",
-      mode: env.OPENAI_API_KEY ? "live" : "demo",
-      model: env.OPENAI_API_KEY
-        ? env.OPENAI_MODEL || "gpt-4.1-mini"
+      mode: modelProvider(env).enabled ? "live" : "demo",
+      provider: modelProvider(env).enabled ? modelProvider(env).id : "demo",
+      model: modelProvider(env).enabled
+        ? modelProvider(env).model
         : "Grounded demo",
       retrieval: env.QDRANT_URL ? "qdrant" : "embedded",
       storage: env.DB ? "D1 · durable" : "process memory · local demo",

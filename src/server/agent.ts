@@ -1,5 +1,6 @@
 import { retrieve } from "./retrieval";
 import { generate, SYSTEM_PROMPT } from "./model";
+import { modelProvider } from "./provider";
 import type {
   Action,
   AgentEvent,
@@ -90,6 +91,7 @@ export async function runAgent(
   fast = false,
   commitAction?: (action: Action) => Promise<void>,
 ): Promise<Message> {
+  const provider = modelProvider(env);
   const started = performance.now(),
     traceId = crypto.randomUUID(),
     steps: Step[] = [],
@@ -138,16 +140,14 @@ export async function runAgent(
     }
   }
   let sources: Citation[] = [],
-    provider = "Not queried",
+    retrievalProvider = "Not queried",
     confidence = 0,
     action: Action | undefined,
     verification = "Pending",
     inputTokens = 0,
     outputTokens = 0,
     estimated = true,
-    model = env.OPENAI_API_KEY
-      ? env.OPENAI_MODEL || "gpt-4.1-mini"
-      : "Grounded demo · no LLM";
+    model = provider.enabled ? provider.model : "Grounded demo · no LLM";
   const originalIntent = intentFor(query);
   const previousQuery = [...session.messages]
     .reverse()
@@ -248,7 +248,7 @@ export async function runAgent(
         "Search tier-filtered policy vectors",
       );
       sources = result.sources;
-      provider = result.provider;
+      retrievalProvider = result.provider;
       confidence = sources[0]?.score || 0;
       if (greeting || memoryQuestion) confidence = 1;
       const passes = confidence >= THRESHOLD;
@@ -374,7 +374,7 @@ export async function runAgent(
       );
     }
     if (action || greeting || memoryQuestion) {
-      if (env.OPENAI_API_KEY)
+      if (provider.enabled)
         model = action ? "Tool result · no LLM" : "Session context · no LLM";
       const text = demoAnswer(
         query,
@@ -387,7 +387,7 @@ export async function runAgent(
         send(part);
         await wait(fast ? 0 : 12, signal);
       }
-    } else if (env.OPENAI_API_KEY) {
+    } else if (provider.enabled) {
       // Buffer provider output until citation validation. Stream only verified text to the client.
       const generation = await step(
         "generate_answer",
@@ -445,7 +445,7 @@ export async function runAgent(
     assistant.content = "";
     const fallback = `${reason}. I’ve safely paused this request and created handoff **${action!.id}**. No additional account changes were made.${completedAction ? ` Your completed simulated action is preserved: **${completedAction.id}**.` : ""}\n\nYou can retry with the same session; completed actions are not repeated.`;
     send(fallback);
-    model = env.OPENAI_API_KEY ? "Provider fallback" : "Demo fallback";
+    model = provider.enabled ? "Provider fallback" : "Demo fallback";
   }
   if (action) {
     assistant.action = action;
@@ -463,10 +463,10 @@ export async function runAgent(
   }
   // Demo has no LLM usage. Real usage is measured or explicitly estimated.
   const cost =
-    model.startsWith("Grounded") || !env.OPENAI_API_KEY
+    model.startsWith("Grounded") || !provider.enabled
       ? 0
-      : (inputTokens * Number(env.INPUT_COST_PER_MILLION || 0.4) +
-          outputTokens * Number(env.OUTPUT_COST_PER_MILLION || 1.6)) /
+      : (inputTokens * provider.inputRate +
+          outputTokens * provider.outputRate) /
         1e6;
   assistant.metrics = {
     latencyMs: Math.round(performance.now() - started),
@@ -477,7 +477,7 @@ export async function runAgent(
     tokensEstimated: estimated,
     model,
     confidence,
-    retrieval: provider,
+    retrieval: retrievalProvider,
     traceId,
   };
   emit({ type: "metrics", data: assistant.metrics });

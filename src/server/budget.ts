@@ -8,6 +8,7 @@ export async function reserveModelCall(env: Env): Promise<void> {
     : 100;
   if (!maximum) throw new Error("The demo model-call budget is exhausted");
   if (env.DB) {
+    // Preserve the singleton key across provider changes so switching providers never resets the cap.
     const row = await env.DB.prepare(
       "INSERT INTO model_usage (bucket, calls) VALUES ('openai', 1) ON CONFLICT(bucket) DO UPDATE SET calls = calls + 1 WHERE calls < ? RETURNING calls",
     )
