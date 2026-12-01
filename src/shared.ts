@@ -75,6 +75,12 @@ export interface Session {
   activeTurn?: string;
 }
 export interface Env {
+  AI_PROVIDER?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  GEMINI_INPUT_COST_PER_MILLION?: string;
+  GEMINI_OUTPUT_COST_PER_MILLION?: string;
+  MODEL_MAX_OUTPUT_TOKENS?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
   OPENAI_TIMEOUT_MS?: string;
