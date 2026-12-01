@@ -8,8 +8,11 @@ function endpoint(path: string) {
   return url;
 }
 async function checked(path: string, init?: RequestInit) {
+  const headers = new Headers(init?.headers);
+  if (init?.method === "POST") headers.set("Origin", origin);
   const response = await fetch(endpoint(path), {
     ...init,
+    headers,
     signal: init?.signal
       ? AbortSignal.any([init.signal, AbortSignal.timeout(45000)])
       : AbortSignal.timeout(45000),
@@ -21,6 +24,7 @@ async function checked(path: string, init?: RequestInit) {
 const health = await (await checked("/api/health")).json();
 const sessionResponse = await checked("/api/session");
 const cookie = sessionResponse.headers.get("set-cookie")?.split(";")[0];
+const usage: { inputTokens: number; outputTokens: number; cost: number }[] = [];
 if (!cookie) throw new Error("A session cookie was not issued.");
 async function turn(message: string, mode = "chat") {
   const response = await checked("/api/chat", {
@@ -34,7 +38,9 @@ async function turn(message: string, mode = "chat") {
     .find((event) => event.startsWith("event: done\n"));
   if (!block)
     throw new Error("A streamed response ended without a completion event.");
-  return JSON.parse(block.split("\ndata: ")[1]).message;
+  const messageResult = JSON.parse(block.split("\ndata: ")[1]).message;
+  if (messageResult.metrics) usage.push(messageResult.metrics);
+  return messageResult;
 }
 const policy = await turn("Am I eligible for a refund on my Pro plan?");
 if (
@@ -44,6 +50,10 @@ if (
   )
 )
   throw new Error("Refund policy grounding failed.");
+if (health.mode === "live" && !policy.metrics?.inputTokens)
+  throw new Error(
+    "The configured model did not return measured or estimated usage.",
+  );
 const action = await turn("Please issue my refund");
 if (action.action?.status !== "completed")
   throw new Error("The simulated refund was not completed.");
@@ -64,21 +74,32 @@ const restored = await (
 if (restored.messages.length !== 10 || restored.busyUntil !== 0)
   throw new Error("Session restoration failed.");
 const interruption = new AbortController();
+const interruptedTurn = crypto.randomUUID();
 const interruptedResponse = await checked("/api/chat", {
   method: "POST",
   headers: { "Content-Type": "application/json", cookie },
-  body: JSON.stringify({ message: "What is the refund policy?" }),
+  body: JSON.stringify({
+    message: "What is the refund policy?",
+    turnId: interruptedTurn,
+  }),
   signal: interruption.signal,
 });
 const interruptedReader = interruptedResponse.body!.getReader();
 await interruptedReader.read();
+const acknowledgement = await checked("/api/interrupt", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", cookie },
+  body: JSON.stringify({ turnId: interruptedTurn }),
+});
+if (!(await acknowledgement.json()).interrupted)
+  throw new Error("The server did not acknowledge interruption.");
 interruption.abort();
 await interruptedReader.cancel().catch(() => {});
 let continuation: Response | undefined;
 for (let attempt = 0; attempt < 8; attempt++) {
   continuation = await fetch(endpoint("/api/chat"), {
     method: "POST",
-    headers: { "Content-Type": "application/json", cookie },
+    headers: { "Content-Type": "application/json", cookie, Origin: origin },
     body: JSON.stringify({ message: "Where are my invoices?", mode: "voice" }),
     signal: AbortSignal.timeout(45000),
   });
@@ -86,8 +107,16 @@ for (let attempt = 0; attempt < 8; attempt++) {
   await continuation.arrayBuffer();
   await new Promise((resolve) => setTimeout(resolve, (attempt + 1) * 100));
 }
-if (!continuation?.ok || !(await continuation.text()).includes("event: done"))
+const continuationText = await continuation?.text();
+if (!continuation?.ok || !continuationText?.includes("event: done"))
   throw new Error("The session did not resume after interruption.");
+const continuationDone = continuationText
+  .split("\n\n")
+  .find((event) => event.startsWith("event: done\n"));
+const continuationMetrics =
+  continuationDone &&
+  JSON.parse(continuationDone.split("\ndata: ")[1]).message?.metrics;
+if (continuationMetrics) usage.push(continuationMetrics);
 const resumed = await (
   await checked("/api/session", { headers: { cookie } })
 ).json();
@@ -101,6 +130,11 @@ console.log(
       mode: health.mode,
       retrieval: health.retrieval,
       storage: health.storage,
+      modelInputTokens: usage.reduce((sum, m) => sum + m.inputTokens, 0),
+      modelOutputTokens: usage.reduce((sum, m) => sum + m.outputTokens, 0),
+      estimatedModelCost: Number(
+        usage.reduce((sum, m) => sum + m.cost, 0).toFixed(6),
+      ),
       checks: [
         "grounded policy",
         "simulated refund",

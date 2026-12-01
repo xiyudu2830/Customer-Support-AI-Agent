@@ -16,7 +16,12 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 export async function requestChat(
-  body: { message: string; mode: "chat" | "voice"; scenario: Scenario },
+  body: {
+    message: string;
+    mode: "chat" | "voice";
+    scenario: Scenario;
+    turnId?: string;
+  },
   signal: AbortSignal,
 ): Promise<Response> {
   // Retry only a server-confirmed rejection before a turn was accepted.
@@ -37,5 +42,19 @@ export async function requestChat(
     if (data?.code !== "SESSION_BUSY") return response;
     await response.body?.cancel();
     await delay((attempt + 1) * 100, signal);
+  }
+}
+
+export async function interruptChat(turnId: string): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetch("/api/interrupt", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ turnId }),
+      keepalive: true,
+    });
+    if (response.ok) return;
+    if (response.status !== 409 || attempt === 2)
+      throw new Error("Could not confirm the interruption. Please retry.");
   }
 }

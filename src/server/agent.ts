@@ -373,8 +373,9 @@ export async function runAgent(
         "Call model provider",
       );
     }
-    if (action?.type === "handoff" || greeting || memoryQuestion) {
-      if (!action && env.OPENAI_API_KEY) model = "Session context · no LLM";
+    if (action || greeting || memoryQuestion) {
+      if (env.OPENAI_API_KEY)
+        model = action ? "Tool result · no LLM" : "Session context · no LLM";
       const text = demoAnswer(
         query,
         sources,

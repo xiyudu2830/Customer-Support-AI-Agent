@@ -1,0 +1,4 @@
+CREATE TABLE model_usage (
+  bucket TEXT PRIMARY KEY NOT NULL,
+  calls INTEGER NOT NULL DEFAULT 0
+);

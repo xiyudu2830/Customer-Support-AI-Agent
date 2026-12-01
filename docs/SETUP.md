@@ -9,6 +9,8 @@ Copy `.env.example` to `.env` if `.env` does not exist. Keep existing values whe
 ```dotenv
 OPENAI_API_KEY=your-project-api-key
 OPENAI_MODEL=gpt-4.1-mini
+OPENAI_MAX_OUTPUT_TOKENS=400
+MAX_MODEL_CALLS=100
 QDRANT_URL=https://your-cluster-endpoint
 QDRANT_API_KEY=your-cluster-api-key
 QDRANT_COLLECTION=relay_policies
@@ -37,6 +39,8 @@ npm run smoke -- https://relay-support-agent-xiyudu.coytang3.chatgpt.site
 ```
 
 This creates a fictional session and checks grounding, simulated refund execution, receipt recall through the voice-mode API, retry idempotency, out-of-scope handoff, and session restoration. It does not test physical audio capture or playback.
+
+The hosted model budget is shared across sessions and deployments. It allows 100 attempts by default; failed attempts also count. Model output is capped at 400 tokens, while tool receipts and handoffs do not call the model. Increase the attempt limit only deliberately, or set it to zero to disable generation. This application limit does not change the provider account's billing settings.
 
 ## GitHub publication
 

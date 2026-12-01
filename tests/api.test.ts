@@ -139,4 +139,56 @@ describe("Session and streaming API", () => {
     );
     expect(r.status).toBe(400);
   });
+  it("explicitly interrupts across requests without letting a stale task overwrite the next turn", async () => {
+    const s = await session(),
+      turnId = crypto.randomUUID();
+    const first = await api(
+      req(
+        "/api/chat",
+        { message: "What is the refund policy?", turnId },
+        s.cookie,
+      ),
+      {},
+    );
+    const reader = first.body!.getReader();
+    await reader.read();
+    const stop = await api(req("/api/interrupt", { turnId }, s.cookie), {});
+    expect((await stop.json()).interrupted).toBe(true);
+    const second = await api(
+      req(
+        "/api/chat",
+        { message: "Where are my invoices?", mode: "voice" },
+        s.cookie,
+      ),
+      {},
+    );
+    const [, text] = await Promise.all([
+      (async () => {
+        while (!(await reader.read()).done) {}
+      })(),
+      second.text(),
+    ]);
+    expect(text).toContain("event: done");
+    const current = await (
+      await api(req("/api/session", undefined, s.cookie), {})
+    ).json();
+    expect(current.messages).toHaveLength(4);
+    expect(current.messages[1].interrupted).toBe(true);
+    expect(current.messages[3].content).toContain("Invoices");
+    expect(current.busyUntil).toBe(0);
+  }, 10000);
+  it("ignores a delayed interruption for an older turn", async () => {
+    const s = await session(),
+      turnId = crypto.randomUUID();
+    const response = await api(
+      req("/api/chat", { message: "Hello", turnId }, s.cookie),
+      {},
+    );
+    const wrong = await api(
+      req("/api/interrupt", { turnId: crypto.randomUUID() }, s.cookie),
+      {},
+    );
+    expect((await wrong.json()).interrupted).toBe(false);
+    expect(await response.text()).toContain("event: done");
+  }, 10000);
 });

@@ -35,20 +35,18 @@ describe("Live provider adapter", () => {
   it("rejects token-limit truncation even with a completion marker", async () => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          stream([
-            {
-              choices: [
-                {
-                  delta: { content: "Partial answer" },
-                  finish_reason: "length",
-                },
-              ],
-            },
-          ]),
-        ),
+      vi.fn().mockResolvedValue(
+        stream([
+          {
+            choices: [
+              {
+                delta: { content: "Partial answer" },
+                finish_reason: "length",
+              },
+            ],
+          },
+        ]),
+      ),
     );
     await expect(
       generate(
@@ -107,6 +105,23 @@ describe("Live provider adapter", () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(answer.metrics?.cost).toBe(0);
   });
+  it("confirms simulated actions directly without spending model tokens", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const answer = await runAgent(
+      await newSession({}),
+      "Please issue my refund",
+      "chat",
+      "none",
+      { OPENAI_API_KEY: "test-key" },
+      new AbortController().signal,
+      () => {},
+      true,
+    );
+    expect(answer.action?.status).toBe("completed");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(answer.metrics?.model).toBe("Tool result · no LLM");
+  });
   it("reads streamed deltas and measured provider token usage", async () => {
     const mock = vi.fn().mockResolvedValue(
       stream([
@@ -132,6 +147,7 @@ describe("Live provider adapter", () => {
     expect(deltas).toHaveLength(1);
     const sent = JSON.parse(mock.mock.calls[0][1].body);
     expect(sent.stream_options.include_usage).toBe(true);
+    expect(sent.max_completion_tokens).toBe(400);
   });
   it("rejects HTTP 429 without exposing response secrets", async () => {
     vi.stubGlobal(

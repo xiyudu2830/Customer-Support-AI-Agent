@@ -65,6 +65,39 @@ export async function api(
     const session = await newSession(env, key as ProfileKey);
     return json(session, 200, { "Set-Cookie": cookie(session.id, url) });
   }
+  if (path === "/api/interrupt" && request.method === "POST") {
+    const id = sessionId(request),
+      body = await parseBody(request);
+    if (!id) return json({ error: "Session expired." }, 401);
+    if (typeof body?.turnId !== "string")
+      return json({ error: "A turn ID is required." }, 400);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const current = await store.get(id);
+      if (!current) return json({ error: "Session expired." }, 401);
+      if (current.activeTurn !== body.turnId)
+        return json({ interrupted: false });
+      const expected = current.revision;
+      current.activeTurn = undefined;
+      current.busyUntil = 0;
+      current.revision++;
+      current.messages.push({
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: "Response interrupted. You can continue in this session.",
+        interrupted: true,
+        createdAt: new Date().toISOString(),
+      });
+      if (await store.save(current, expected))
+        return json({ interrupted: true });
+    }
+    return json(
+      {
+        error: "The turn changed while stopping. Please retry.",
+        code: "INTERRUPT_CONFLICT",
+      },
+      409,
+    );
+  }
   if (path === "/api/chat" && request.method === "POST") {
     const id = sessionId(request),
       session = id ? await store.get(id) : null;
@@ -111,6 +144,11 @@ export async function api(
     const revision = session.revision;
     session.revision++;
     session.busyUntil = Date.now() + 60000;
+    const turnId =
+      typeof body.turnId === "string" && /^[a-f0-9-]{36}$/.test(body.turnId)
+        ? body.turnId
+        : crypto.randomUUID();
+    session.activeTurn = turnId;
     // Optimistic lock prevents two concurrent turns from committing the same revision.
     session.messages.push({
       id: crypto.randomUUID(),
@@ -189,14 +227,19 @@ export async function api(
         const expected = session.revision;
         session.revision++;
         session.busyUntil = 0;
+        session.activeTurn = undefined;
         if (!(await store.save(session, expected)))
           throw new Error(
             "Session changed while this response was running. Reload to restore the latest turn.",
           );
         emit({ type: "done", data: { message: result, session } });
       } catch (e) {
+        const current = await store.get(session.id);
+        // An explicit interrupt or newer turn owns the persisted session now.
+        // A stale task must never overwrite its state, even after a failed CAS.
+        if (!current || current.activeTurn !== turnId) return;
         if (abort.signal.aborted) {
-          session.messages.push({
+          current.messages.push({
             id: crypto.randomUUID(),
             role: "assistant",
             content: "Response interrupted. You can continue in this session.",
@@ -213,10 +256,11 @@ export async function api(
                   : "Request failed. Please try again.",
             },
           });
-        const expected = session.revision;
-        session.revision++;
-        session.busyUntil = 0;
-        await store.save(session, expected);
+        const expected = current.revision;
+        current.revision++;
+        current.busyUntil = 0;
+        current.activeTurn = undefined;
+        await store.save(current, expected);
       } finally {
         await Promise.allSettled(pending);
         try {

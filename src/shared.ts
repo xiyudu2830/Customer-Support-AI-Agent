@@ -72,11 +72,14 @@ export interface Session {
   createdAt: string;
   revision: number;
   busyUntil?: number;
+  activeTurn?: string;
 }
 export interface Env {
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
   OPENAI_TIMEOUT_MS?: string;
+  OPENAI_MAX_OUTPUT_TOKENS?: string;
+  MAX_MODEL_CALLS?: string;
   QDRANT_URL?: string;
   QDRANT_API_KEY?: string;
   QDRANT_COLLECTION?: string;

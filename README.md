@@ -102,6 +102,8 @@ Set these **server-side** variables locally in `.env` or in your deployment envi
 OPENAI_API_KEY=your-key-here
 OPENAI_MODEL=gpt-4.1-mini
 OPENAI_TIMEOUT_MS=15000
+OPENAI_MAX_OUTPUT_TOKENS=400
+MAX_MODEL_CALLS=100
 INPUT_COST_PER_MILLION=0.40
 OUTPUT_COST_PER_MILLION=1.60
 ```
@@ -117,6 +119,9 @@ Use Chrome or Edge on HTTPS (localhost is also supported), allow microphone acce
 ## Reliability and security boundaries
 
 - Explicit timeout and abort propagation for provider and retrieval requests.
+- A shared, persistent D1 limit allows at most 100 model attempts across all hosted sessions by default. Failed attempts count conservatively, and session resets do not reset the counter. `MAX_MODEL_CALLS=0` disables model calls. The output ceiling is 400 tokens. This is a request-count safeguard; costs still depend on input usage and configured model prices.
+- Tool confirmations, receipt lookups, greetings, and handoffs use verified state directly and consume no model tokens.
+- Stop sends an authenticated-session, turn-specific interruption request before the next turn starts. Late tasks cannot overwrite the new session revision, and stale interruption IDs cannot stop a newer turn. Worker background tasks retain cleanup after a client disconnect.
 - Interrupted turns retry only an explicit `SESSION_BUSY` rejection for up to 2.8 seconds. Network failures and accepted streams are never replayed automatically.
 - Provider streams must include a completion marker and must not be truncated by token limits or filtering before their answers can be displayed.
 - Safe handoff on configured database failure, model timeout/rate limit, invalid citations, and mock tool failure.

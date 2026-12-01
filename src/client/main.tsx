@@ -41,7 +41,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useVoice } from "./useVoice";
-import { requestChat } from "./transport";
+import { requestChat, interruptChat } from "./transport";
 import type {
   AgentEvent,
   Citation,
@@ -131,6 +131,8 @@ function App() {
     [selectedId, setSelectedId] = useState<string | null>(null),
     [mobileNav, setMobileNav] = useState(false);
   const controller = useRef<AbortController | null>(null),
+    activeTurn = useRef<string | null>(null),
+    interruption = useRef<Promise<void>>(Promise.resolve()),
     generation = useRef(0),
     bottom = useRef<HTMLDivElement>(null),
     textarea = useRef<HTMLTextAreaElement>(null),
@@ -139,6 +141,11 @@ function App() {
     );
   const stop = useCallback(() => {
     if (!controller.current) return;
+    if (activeTurn.current) {
+      interruption.current = interruptChat(activeTurn.current);
+      void interruption.current.catch(() => {});
+      activeTurn.current = null;
+    }
     generation.current++;
     controller.current?.abort();
     controller.current = null;
@@ -218,8 +225,7 @@ function App() {
     const content = text.trim();
     if (!content || !session) return;
     if (controller.current) {
-      controller.current.abort();
-      generation.current++;
+      stop();
     }
     voice.silence();
     setView("playground");
@@ -230,6 +236,7 @@ function App() {
       abort = new AbortController();
     controller.current = abort;
     const assistantId = crypto.randomUUID();
+    activeTurn.current = assistantId;
     setSelectedId(assistantId);
     setMessages((old) => [
       ...old,
@@ -255,8 +262,16 @@ function App() {
         );
     };
     try {
+      const pendingInterruption = interruption.current;
+      try {
+        await pendingInterruption;
+      } finally {
+        if (interruption.current === pendingInterruption)
+          interruption.current = Promise.resolve();
+      }
+      abort.signal.throwIfAborted();
       const response = await requestChat(
-        { message: content, mode, scenario },
+        { message: content, mode, scenario, turnId: assistantId },
         abort.signal,
       );
       if (!response.ok) {
@@ -295,6 +310,7 @@ function App() {
           if (type === "action") update((m) => ({ ...m, action: data }));
           if (type === "done") {
             completed = true;
+            activeTurn.current = null;
             update(() => ({ ...data.message, id: assistantId }));
             setSession(data.session);
             if (mode === "voice") voice.speak(data.message.content);
@@ -324,6 +340,7 @@ function App() {
       if (id === generation.current) {
         setBusy(false);
         controller.current = null;
+        activeTurn.current = null;
       }
     }
   }
