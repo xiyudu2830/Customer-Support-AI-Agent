@@ -4,11 +4,13 @@ The release is verified with strict TypeScript, behavioral tests, API tests, a p
 
 ## Current work — December 1, 2026
 
-- Automated suite against Qdrant Cloud: **65 passed, 0 skipped**. The integration test created an isolated collection, indexed and queried the actual policy corpus, verified tier filtering, and removed the test collection.
+- Automated suite against Qdrant Cloud: **72 passed, 0 skipped**. The integration test created an isolated collection, indexed and queried the actual policy corpus, verified tier filtering, and removed the test collection.
 - New behavioral coverage includes speech echo suppression across playback boundaries, one submission per final utterance, spoken Stop commands, safe retries after `SESSION_BUSY`, cancellation of queued retries, incomplete provider-stream rejection, measured zero token counts, and action-specific receipt recall.
 - A server abort test verifies that the session lease releases before the next voice-mode request is accepted. Transcript tests exercise control logic, not a physical microphone or acoustic echo cancellation.
 - Qdrant Cloud is configured and the dedicated `relay_policies` collection contains all 12 chunks. Real queries retrieved the correct refund policy for Starter, Pro, and Enterprise.
-- After API credits were added, a real model request completed successfully with 202 input and 34 output tokens. The hosted model is configured as `gpt-4.1-mini`, with a 400-token output ceiling and a shared 100-attempt lifetime limit.
+- Gemini Flash-Lite generation and streaming were verified with the supplied key. The streaming check reported 200 input and 24 output tokens with a valid policy citation. Gemini is the preferred hosted provider, and the hosted OpenAI secret is removed.
+- The public interruption and continuation smoke check passed after adding the explicit interruption handshake. Physical microphone and acoustic barge-in still need owner testing.
+- After API credits were added, a real model request completed successfully with 202 input and 34 output tokens. The optional OpenAI model was verified as `gpt-4.1-mini` before switching the hosted preference to Gemini. Both providers share a 400-token output ceiling and a 100-attempt lifetime limit.
 - GitHub publication of `aada1fb` succeeded and its CI run passed: https://github.com/xiyudu2830/Customer-Support-AI-Agent/actions/runs/46750999508. Subsequent interruption and spending-limit fixes require a follow-up owner push.
 - Public interruption testing exposed a session lease left behind after disconnect. The flow now includes an explicit turn-specific interruption acknowledgement, stale-task revision protection, and Worker background cleanup. A regression test verifies that a still-running old task cannot overwrite the following voice turn.
 - Strict TypeScript and the production build passed; dependency audit reported zero vulnerabilities.
