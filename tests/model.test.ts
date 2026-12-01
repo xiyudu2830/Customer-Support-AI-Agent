@@ -11,19 +11,111 @@ function stream(parts: unknown[]) {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("Live provider adapter", () => {
+  it("fails closed when the provider connection ends without completion", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            'data: {"choices":[{"delta":{"content":"A partial policy answer [refund-pro]"}}]}\n\n',
+          ),
+        ),
+    );
+    await expect(
+      generate(
+        { OPENAI_API_KEY: "test-key" },
+        "Question",
+        [],
+        new AbortController().signal,
+        () => {},
+      ),
+    ).rejects.toThrow("before completion");
+  });
+  it("rejects token-limit truncation even with a completion marker", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          stream([
+            {
+              choices: [
+                {
+                  delta: { content: "Partial answer" },
+                  finish_reason: "length",
+                },
+              ],
+            },
+          ]),
+        ),
+    );
+    await expect(
+      generate(
+        { OPENAI_API_KEY: "test-key" },
+        "Question",
+        [],
+        new AbortController().signal,
+        () => {},
+      ),
+    ).rejects.toThrow("before completion");
+  });
+  it("preserves zero provider usage and parses a final line without a newline", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            'data: {"choices":[{"delta":{"content":"Hello"}}],"usage":{"prompt_tokens":0,"completion_tokens":0}}\r\n\r\ndata:[DONE]',
+          ),
+        ),
+    );
+    const answer = await generate(
+      { OPENAI_API_KEY: "test-key" },
+      "Question",
+      [],
+      new AbortController().signal,
+      () => {},
+    );
+    expect(answer.inputTokens).toBe(0);
+    expect(answer.outputTokens).toBe(0);
+    expect(answer.estimated).toBe(false);
+  });
+  it("returns committed action receipts without requiring policy citations or a model call", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const session = await newSession({});
+    session.actions.push({
+      id: "SIM-PRO-REFUND",
+      type: "refund",
+      status: "completed",
+      detail: "Demo refund approved",
+    });
+    const answer = await runAgent(
+      session,
+      "What is the status of that refund?",
+      "voice",
+      "none",
+      { OPENAI_API_KEY: "test-key" },
+      new AbortController().signal,
+      () => {},
+      true,
+    );
+    expect(answer.content).toContain("SIM-PRO-REFUND");
+    expect(answer.escalated).not.toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(answer.metrics?.cost).toBe(0);
+  });
   it("reads streamed deltas and measured provider token usage", async () => {
-    const mock = vi
-      .fn()
-      .mockResolvedValue(
-        stream([
-          {
-            choices: [
-              { delta: { content: "A grounded answer [refund-pro]." } },
-            ],
-          },
-          { choices: [], usage: { prompt_tokens: 123, completion_tokens: 12 } },
-        ]),
-      );
+    const mock = vi.fn().mockResolvedValue(
+      stream([
+        {
+          choices: [{ delta: { content: "A grounded answer [refund-pro]." } }],
+        },
+        { choices: [], usage: { prompt_tokens: 123, completion_tokens: 12 } },
+      ]),
+    );
     vi.stubGlobal("fetch", mock);
     const deltas: string[] = [];
     const r = await generate(
@@ -63,21 +155,19 @@ describe("Live provider adapter", () => {
   it("rejects unsupported citations and hands off before displaying model prose", async () => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          stream([
-            {
-              choices: [
-                {
-                  delta: {
-                    content: "Your refund is guaranteed [invented-policy].",
-                  },
+      vi.fn().mockResolvedValue(
+        stream([
+          {
+            choices: [
+              {
+                delta: {
+                  content: "Your refund is guaranteed [invented-policy].",
                 },
-              ],
-            },
-          ]),
-        ),
+              },
+            ],
+          },
+        ]),
+      ),
     );
     const r = await runAgent(
       await newSession({}),
@@ -96,26 +186,24 @@ describe("Live provider adapter", () => {
   it("streams a citation-verified answer and reports actual cost inputs", async () => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          stream([
-            {
-              choices: [
-                {
-                  delta: {
-                    content:
-                      "Pro refunds require payment within 14 days and usage below 100 calls. [refund-pro]",
-                  },
+      vi.fn().mockResolvedValue(
+        stream([
+          {
+            choices: [
+              {
+                delta: {
+                  content:
+                    "Pro refunds require payment within 14 days and usage below 100 calls. [refund-pro]",
                 },
-              ],
-            },
-            {
-              choices: [],
-              usage: { prompt_tokens: 1000, completion_tokens: 100 },
-            },
-          ]),
-        ),
+              },
+            ],
+          },
+          {
+            choices: [],
+            usage: { prompt_tokens: 1000, completion_tokens: 100 },
+          },
+        ]),
+      ),
     );
     const r = await runAgent(
       await newSession({}),

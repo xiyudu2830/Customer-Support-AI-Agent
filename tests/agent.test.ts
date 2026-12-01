@@ -119,6 +119,41 @@ describe("Grounded support orchestration", () => {
     expect(result.action?.type).toBe("handoff");
     expect(result.metrics!.confidence).toBeLessThan(THRESHOLD);
   });
+  it("does not treat an unrelated status question as a saved action lookup", async () => {
+    const session = await newSession({});
+    session.actions.push({
+      id: "SIM-PRO-REFUND",
+      type: "refund",
+      status: "completed",
+      detail: "Demo refund approved",
+    });
+    const { result } = await run(
+      "What is the status of the Mars expedition?",
+      session,
+    );
+    expect(result.escalated).toBe(true);
+    expect(result.content).not.toContain("SIM-PRO-REFUND");
+  });
+  it("recalls a requested refund even after a more recent cancellation", async () => {
+    const session = await newSession({});
+    session.actions.push(
+      {
+        id: "SIM-PRO-REFUND",
+        type: "refund",
+        status: "completed",
+        detail: "Demo refund approved",
+      },
+      {
+        id: "SIM-PRO-CANCEL",
+        type: "cancel",
+        status: "completed",
+        detail: "Demo renewal canceled",
+      },
+    );
+    const { result } = await run("What is the status of my refund?", session);
+    expect(result.content).toContain("SIM-PRO-REFUND");
+    expect(result.content).not.toContain("SIM-PRO-CANCEL");
+  });
   it.each(["expired", "unverified", "enterprise"] as const)(
     "blocks automatic refunds for %s fixtures",
     async (key) => {

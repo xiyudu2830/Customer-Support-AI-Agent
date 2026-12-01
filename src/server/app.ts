@@ -83,6 +83,7 @@ export async function api(request: Request, env: Env): Promise<Response> {
         {
           error:
             "Another response is still finishing. Please retry in a moment.",
+          code: "SESSION_BUSY",
         },
         409,
       );
@@ -113,7 +114,10 @@ export async function api(request: Request, env: Env): Promise<Response> {
     });
     if (!(await store.save(session, revision)))
       return json(
-        { error: "Another message is in progress. Please retry." },
+        {
+          error: "Another message is in progress. Please retry.",
+          code: "SESSION_BUSY",
+        },
         409,
       );
     const channel = new TransformStream(),

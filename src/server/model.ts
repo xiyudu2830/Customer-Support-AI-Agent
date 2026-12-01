@@ -15,6 +15,11 @@ export async function generate(
   signal: AbortSignal,
   delta: (text: string) => void,
 ): Promise<Generation> {
+  const messages = [
+    { role: "system", content: SYSTEM_PROMPT },
+    ...history.slice(-8),
+    { role: "user", content: prompt },
+  ];
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -27,11 +32,7 @@ export async function generate(
       stream: true,
       stream_options: { include_usage: true },
       max_completion_tokens: 700,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        ...history.slice(-8),
-        { role: "user", content: prompt },
-      ],
+      messages,
     }),
     signal: AbortSignal.any([
       signal,
@@ -45,9 +46,39 @@ export async function generate(
     decoder = new TextDecoder();
   let buffer = "",
     text = "",
-    inputTokens = 0,
-    outputTokens = 0,
-    estimated = true;
+    inputTokens: number | undefined,
+    outputTokens: number | undefined,
+    completed = false,
+    truncated = false;
+  function parseLine(line: string) {
+    if (!line.startsWith("data:")) return;
+    const payload = line.slice(5).trim();
+    if (payload === "[DONE]") {
+      completed = true;
+      return;
+    }
+    if (!payload) return;
+    const data = JSON.parse(payload);
+    if (data.error) throw new Error("Model stream failed");
+    const choice = data.choices?.[0];
+    if (
+      choice?.finish_reason === "length" ||
+      choice?.finish_reason === "content_filter"
+    )
+      truncated = true;
+    const piece = choice?.delta?.content;
+    if (typeof piece === "string") {
+      text += piece;
+      delta(piece);
+    }
+    if (
+      Number.isFinite(data.usage?.prompt_tokens) &&
+      Number.isFinite(data.usage?.completion_tokens)
+    ) {
+      inputTokens = data.usage.prompt_tokens;
+      outputTokens = data.usage.completion_tokens;
+    }
+  }
   try {
     while (true) {
       const { value, done } = await reader.read();
@@ -55,21 +86,12 @@ export async function generate(
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
-      for (const line of lines) {
-        if (!line.startsWith("data: ") || line.includes("[DONE]")) continue;
-        const data = JSON.parse(line.slice(6));
-        const piece = data.choices?.[0]?.delta?.content;
-        if (piece) {
-          text += piece;
-          delta(piece);
-        }
-        if (data.usage) {
-          inputTokens = data.usage.prompt_tokens;
-          outputTokens = data.usage.completion_tokens;
-          estimated = false;
-        }
-      }
+      for (const line of lines) parseLine(line);
     }
+    buffer += decoder.decode();
+    if (buffer.trim()) parseLine(buffer);
+    if (!completed || truncated)
+      throw new Error("Model response was interrupted before completion");
   } finally {
     reader.releaseLock();
   }
@@ -77,8 +99,9 @@ export async function generate(
   return {
     text,
     inputTokens:
-      inputTokens || Math.ceil((prompt.length + SYSTEM_PROMPT.length) / 4),
-    outputTokens: outputTokens || Math.ceil(text.length / 4),
-    estimated,
+      inputTokens ??
+      Math.ceil(messages.reduce((sum, m) => sum + m.content.length, 0) / 4),
+    outputTokens: outputTokens ?? Math.ceil(text.length / 4),
+    estimated: inputTokens === undefined || outputTokens === undefined,
   };
 }

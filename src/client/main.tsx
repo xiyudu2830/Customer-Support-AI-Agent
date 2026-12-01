@@ -41,6 +41,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useVoice } from "./useVoice";
+import { requestChat } from "./transport";
 import type {
   AgentEvent,
   Citation,
@@ -64,7 +65,7 @@ const starters = [
   {
     icon: CreditIcon,
     title: "Check refund eligibility",
-    text: "Am I eligible for a refund on my Pro plan?",
+    text: "Am I eligible for a refund on my plan?",
     tag: "Billing & refunds",
   },
   {
@@ -254,12 +255,10 @@ function App() {
         );
     };
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: content, mode, scenario }),
-        signal: abort.signal,
-      });
+      const response = await requestChat(
+        { message: content, mode, scenario },
+        abort.signal,
+      );
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.error || `Request failed (${response.status})`);
@@ -610,7 +609,10 @@ function App() {
                     <span className="welcome-kicker">
                       LESS WAITING. MORE RESOLVING.
                     </span>
-                    <h2>Hey Alex, let’s sort it out.</h2>
+                    <h2>
+                      Hey {session?.profile.name.split(" ")[0] || "there"},
+                      let’s sort it out.
+                    </h2>
                     <p>
                       From a quick question to the next step.
                       <br />
@@ -974,7 +976,11 @@ function App() {
                 {(latest?.citations?.length
                   ? latest.citations
                   : policies.filter((p) =>
-                      ["refund-pro", "api-pro", "billing"].includes(p.id),
+                      [
+                        `refund-${session?.profile.tier || "pro"}`,
+                        `api-${session?.profile.tier || "pro"}`,
+                        "billing",
+                      ].includes(p.id),
                     )
                 )
                   .slice(0, 3)
@@ -1244,7 +1250,7 @@ function App() {
             ) : (
               <>
                 <span className="status-dot" />
-                {health ? "All systems ready" : "Connecting"}
+                {health ? "Workspace ready" : "Connecting"}
               </>
             )}
             {metric && (

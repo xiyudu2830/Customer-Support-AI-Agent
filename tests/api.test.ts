@@ -92,7 +92,40 @@ describe("Session and streaming API", () => {
       {},
     );
     expect(second.status).toBe(409);
+    expect((await second.json()).code).toBe("SESSION_BUSY");
     await first.text();
+  }, 10000);
+  it("releases an interrupted turn and accepts the next voice request", async () => {
+    const s = await session(),
+      abort = new AbortController();
+    const first = await api(
+      new Request(
+        req("/api/chat", { message: "What is the refund policy?" }, s.cookie),
+        { signal: abort.signal },
+      ),
+      {},
+    );
+    const reader = first.body!.getReader();
+    await reader.read();
+    abort.abort();
+    while (!(await reader.read()).done) {
+      /* Drain the closing stream. */
+    }
+    const restored = await (
+      await api(req("/api/session", undefined, s.cookie), {})
+    ).json();
+    expect(restored.busyUntil).toBe(0);
+    expect(restored.messages.at(-1).interrupted).toBe(true);
+    const second = await api(
+      req(
+        "/api/chat",
+        { message: "Where are my invoices?", mode: "voice" },
+        s.cookie,
+      ),
+      {},
+    );
+    expect(second.status).toBe(200);
+    expect(await second.text()).toContain("event: done");
   }, 10000);
   it("bounds request bodies even without Content-Length", async () => {
     const s = await session();

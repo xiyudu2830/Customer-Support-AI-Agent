@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { TranscriptGate } from "./voice-transcript";
 interface RecognitionResult {
   isFinal: boolean;
   0: { transcript: string };
@@ -38,6 +39,9 @@ export function useVoice(
     stream = useRef<MediaStream | null>(null),
     audio = useRef<AudioContext | null>(null),
     frame = useRef(0),
+    lifecycle = useRef(0),
+    starting = useRef(false),
+    speechEpoch = useRef(0),
     enabled = useRef(false),
     speakingRef = useRef(false),
     lastSpoken = useRef("");
@@ -53,11 +57,14 @@ export function useVoice(
     "speechSynthesis" in window &&
     !!navigator.mediaDevices;
   const silence = useCallback(() => {
+    speechEpoch.current++;
     window.speechSynthesis?.cancel();
     speakingRef.current = false;
     setSpeaking(false);
   }, []);
   const stop = useCallback(() => {
+    lifecycle.current++;
+    starting.current = false;
     enabled.current = false;
     recognition.current?.abort();
     recognition.current = null;
@@ -73,21 +80,30 @@ export function useVoice(
     setLevels(Array(32).fill(3));
   }, [silence]);
   const start = useCallback(async () => {
+    if (enabled.current || starting.current) return;
+    const epoch = ++lifecycle.current;
+    starting.current = true;
     setError("");
     if (!supported) {
+      starting.current = false;
       setError(
         "Live voice needs Chrome or Edge with speech recognition and a microphone. You can continue in chat.",
       );
       return;
     }
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({
+      const acquired = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true,
         },
       });
+      if (epoch !== lifecycle.current) {
+        acquired.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream.current = acquired;
       enabled.current = true;
       setActive(true);
       const Audio =
@@ -118,29 +134,23 @@ export function useVoice(
       rec.continuous = true;
       rec.interimResults = true;
       rec.lang = "en-US";
+      const gate = new TranscriptGate();
       rec.onresult = (e) => {
-        let interim = "",
-          final = "";
+        if (!enabled.current || recognition.current !== rec) return;
         for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) final += e.results[i][0].transcript;
-          else interim += e.results[i][0].transcript;
-        }
-        setTranscript(interim || final);
-        const words = (interim || final).toLowerCase().trim();
-        // Ignore a recognizable echo of our own output; a new utterance interrupts playback.
-        const echo =
-          speakingRef.current &&
-          words.length > 5 &&
-          lastSpoken.current.toLowerCase().includes(words);
-        if (words && !echo && speakingRef.current) {
-          silence();
-          interruptRef.current();
-        }
-        if (final.trim() && !echo) {
-          silence();
-          interruptRef.current();
-          messageRef.current(final.trim());
-          setTranscript("");
+          const result = gate.update(
+            i,
+            e.results[i][0].transcript,
+            e.results[i].isFinal,
+            speakingRef.current,
+            lastSpoken.current,
+          );
+          setTranscript(result.transcript);
+          if (result.interrupt) {
+            silence();
+            interruptRef.current();
+          }
+          if (result.message) messageRef.current(result.message);
         }
       };
       rec.onerror = (e) => {
@@ -153,9 +163,11 @@ export function useVoice(
         if (e.error === "not-allowed") stop();
       };
       rec.onend = () => {
+        if (recognition.current !== rec) return;
         setListening(false);
         if (enabled.current) {
           try {
+            gate.reset();
             rec.start();
             setListening(true);
           } catch {
@@ -166,18 +178,22 @@ export function useVoice(
       rec.start();
       setListening(true);
     } catch (e) {
+      if (epoch !== lifecycle.current) return;
       stop();
       setError(
         e instanceof Error
           ? `Microphone unavailable: ${e.message}`
           : "Could not access your microphone.",
       );
+    } finally {
+      if (epoch === lifecycle.current) starting.current = false;
     }
   }, [supported, silence, stop]);
   const speak = useCallback(
     (text: string) => {
       if (!enabled.current) return;
       silence();
+      const epoch = speechEpoch.current;
       const clean = text
         .replace(/\[[a-z][a-z0-9-]*\]/g, "")
         .replace(/[*`#]/g, "");
@@ -186,14 +202,17 @@ export function useVoice(
       utterance.lang = "en-US";
       utterance.rate = 1;
       utterance.onstart = () => {
+        if (epoch !== speechEpoch.current) return;
         speakingRef.current = true;
         setSpeaking(true);
       };
       utterance.onend = () => {
+        if (epoch !== speechEpoch.current) return;
         speakingRef.current = false;
         setSpeaking(false);
       };
       utterance.onerror = () => {
+        if (epoch !== speechEpoch.current) return;
         speakingRef.current = false;
         setSpeaking(false);
       };

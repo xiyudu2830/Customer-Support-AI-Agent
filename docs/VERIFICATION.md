@@ -2,7 +2,19 @@
 
 The release is verified with strict TypeScript, behavioral tests, API tests, a production build, dependency audit, and manual browser checks. Exact results are updated before delivery.
 
-## Current release — November 26, 2026
+## Current work — December 1, 2026
+
+- Automated suite against Qdrant Cloud: **60 passed, 0 skipped**. The integration test created an isolated collection, indexed and queried the actual policy corpus, verified tier filtering, and removed the test collection.
+- New behavioral coverage includes speech echo suppression across playback boundaries, one submission per final utterance, spoken Stop commands, safe retries after `SESSION_BUSY`, cancellation of queued retries, incomplete provider-stream rejection, measured zero token counts, and action-specific receipt recall.
+- A server abort test verifies that the session lease releases before the next voice-mode request is accepted. Transcript tests exercise control logic, not a physical microphone or acoustic echo cancellation.
+- Qdrant Cloud is configured and the dedicated `relay_policies` collection contains all 12 chunks. Real queries retrieved the correct refund policy for Starter, Pro, and Enterprise.
+- The model key authenticates successfully, but generation returns HTTP 429 with `credit_balance_exhausted`. Live-model answer verification is pending API credit availability. The hosted demo retains the deterministic renderer until a successful model call is verified.
+- GitHub publication is assigned to the owner. The local commits and Site source mirror are ready for publication; GitHub CI cannot be verified before the owner pushes.
+- Strict TypeScript and the production build passed; dependency audit reported zero vulnerabilities.
+- The real-Qdrant test now accepts an optional test API key and creates the tier payload index required for filtered collection queries.
+- Added `verify:services` for configured external services and `smoke` for the actual HTTP deployment. These commands do not print secrets.
+
+## Previous release — November 26, 2026
 
 - Automated suite: **41 passed, 1 skipped**. The skipped test requires a running real Qdrant instance.
 - Strict TypeScript and the production Worker/React build: passed.

@@ -10,6 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:seed": "tsx scripts/seed-qdrant.ts",
+    "verify:services": "tsx scripts/verify-services.ts",
+    "smoke": "tsx scripts/smoke.ts",
     "check": "tsc --noEmit"
   },
   "dependencies": {

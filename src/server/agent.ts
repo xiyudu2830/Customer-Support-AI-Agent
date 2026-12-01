@@ -164,6 +164,25 @@ export async function runAgent(
     originalIntent === "general" && followup
       ? intentFor(effectiveQuery)
       : originalIntent;
+  const greeting = /^(hi|hello|hey)[!.\s]*$/i.test(query);
+  const recallRequested =
+    /\b(status|reference|receipt)\b/i.test(query) &&
+    (/\b(that|it|last|previous|refund|cancellation|renewal|ticket|action|request)\b/i.test(
+      query,
+    ) ||
+      /^(?:what(?:'s| is) (?:the )?)?(?:status|reference|receipt)[?.!\s]*$/i.test(
+        query,
+      ));
+  const recalledAction = recallRequested
+    ? [...session.actions]
+        .reverse()
+        .find((saved) =>
+          originalIntent === "refund" || originalIntent === "cancel"
+            ? saved.type === originalIntent
+            : true,
+        )
+    : undefined;
+  const memoryQuestion = !!recalledAction;
   async function handoff(reason: string) {
     action = await step(
       "create_handoff",
@@ -231,10 +250,6 @@ export async function runAgent(
       sources = result.sources;
       provider = result.provider;
       confidence = sources[0]?.score || 0;
-      const greeting = /^(hi|hello|hey)[!.\s]*$/i.test(query);
-      const memoryQuestion =
-        !!session.actions.length &&
-        /status|reference|what (?:did|was)/i.test(query);
       if (greeting || memoryQuestion) confidence = 1;
       const passes = confidence >= THRESHOLD;
       await step(
@@ -331,6 +346,7 @@ export async function runAgent(
       profile: session.profile,
       sources,
       action: action || null,
+      actionHistory: session.actions.slice(-12),
       verification,
     });
     const trace: Trace = {
@@ -357,8 +373,15 @@ export async function runAgent(
         "Call model provider",
       );
     }
-    if (action?.type === "handoff") {
-      const text = demoAnswer(query, sources, action, session.profile.tier);
+    if (action?.type === "handoff" || greeting || memoryQuestion) {
+      if (!action && env.OPENAI_API_KEY) model = "Session context · no LLM";
+      const text = demoAnswer(
+        query,
+        sources,
+        action,
+        session.profile.tier,
+        recalledAction,
+      );
       for (const part of text.match(/.{1,18}(?:\s|$)|.{1,18}/gs) || []) {
         send(part);
         await wait(fast ? 0 : 12, signal);
@@ -403,7 +426,7 @@ export async function runAgent(
         sources,
         action,
         session.profile.tier,
-        session.actions.at(-1),
+        recalledAction,
       );
       for (const piece of text.match(/.{1,18}(?:\s|$)|.{1,18}/gs) || []) {
         signal.throwIfAborted();
