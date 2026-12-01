@@ -1,7 +1,14 @@
 export {};
 const origin = new URL(process.argv[2] || "http://127.0.0.1:8787").origin;
+const runId = crypto.randomUUID();
+let requestNumber = 0;
+function endpoint(path: string) {
+  const url = new URL(path, origin);
+  url.searchParams.set("smoke", `${runId}-${requestNumber++}`);
+  return url;
+}
 async function checked(path: string, init?: RequestInit) {
-  const response = await fetch(origin + path, {
+  const response = await fetch(endpoint(path), {
     ...init,
     signal: init?.signal
       ? AbortSignal.any([init.signal, AbortSignal.timeout(45000)])
@@ -69,7 +76,7 @@ interruption.abort();
 await interruptedReader.cancel().catch(() => {});
 let continuation: Response | undefined;
 for (let attempt = 0; attempt < 8; attempt++) {
-  continuation = await fetch(origin + "/api/chat", {
+  continuation = await fetch(endpoint("/api/chat"), {
     method: "POST",
     headers: { "Content-Type": "application/json", cookie },
     body: JSON.stringify({ message: "Where are my invoices?", mode: "voice" }),

@@ -98,12 +98,14 @@ describe("Session and streaming API", () => {
   it("releases an interrupted turn and accepts the next voice request", async () => {
     const s = await session(),
       abort = new AbortController();
+    const background: Promise<unknown>[] = [];
     const first = await api(
       new Request(
         req("/api/chat", { message: "What is the refund policy?" }, s.cookie),
         { signal: abort.signal },
       ),
       {},
+      { waitUntil: (task) => background.push(task) },
     );
     const reader = first.body!.getReader();
     await reader.read();
@@ -111,6 +113,8 @@ describe("Session and streaming API", () => {
     while (!(await reader.read()).done) {
       /* Drain the closing stream. */
     }
+    expect(background).toHaveLength(1);
+    await Promise.all(background);
     const restored = await (
       await api(req("/api/session", undefined, s.cookie), {})
     ).json();

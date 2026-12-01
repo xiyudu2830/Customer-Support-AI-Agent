@@ -15,7 +15,14 @@ const sessionId = (r: Request) =>
   r.headers
     .get("cookie")
     ?.match(/(?:^|;\s*)relay_session=([a-f0-9-]{36})(?:;|$)/)?.[1];
-export async function api(request: Request, env: Env): Promise<Response> {
+export interface RequestContext {
+  waitUntil(task: Promise<unknown>): void;
+}
+export async function api(
+  request: Request,
+  env: Env,
+  context?: RequestContext,
+): Promise<Response> {
   const url = new URL(request.url),
     path = url.pathname;
   const origin = request.headers.get("origin");
@@ -151,7 +158,7 @@ export async function api(request: Request, env: Env): Promise<Response> {
           ? body.scenario
           : "none"
       ) as Scenario;
-    void (async () => {
+    const task = (async () => {
       try {
         const result = await runAgent(
           { ...session, messages: session.messages.slice(0, -1) },
@@ -219,6 +226,8 @@ export async function api(request: Request, env: Env): Promise<Response> {
         }
       }
     })();
+    // Keep lease cleanup and receipt persistence alive after a Worker client disconnects.
+    context?.waitUntil(task);
     return new Response(channel.readable, {
       headers: {
         "Content-Type": "text/event-stream",
