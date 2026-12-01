@@ -7,6 +7,10 @@ The local application and the deployed Site have separate environment settings. 
 Copy `.env.example` to `.env` if `.env` does not exist. Keep existing values when updating it.
 
 ```dotenv
+AI_PROVIDER=gemini
+GEMINI_API_KEY=your-google-api-key
+GEMINI_MODEL=gemini-3.5-flash-lite
+MODEL_MAX_OUTPUT_TOKENS=400
 OPENAI_API_KEY=your-project-api-key
 OPENAI_MODEL=gpt-4.1-mini
 OPENAI_MAX_OUTPUT_TOKENS=400
@@ -30,7 +34,7 @@ The seed command upserts the 12 demo chunks. It does not delete an existing coll
 
 ## Hosted configuration
 
-Set `OPENAI_API_KEY` and `QDRANT_API_KEY` as server secrets. Set the matching model, Qdrant URL, collection, timeout, and price values as runtime settings. Redeploy the existing saved Site version or publish the updated source to activate a new environment revision. Do not change `.openai/hosting.json` to store credentials.
+Set the chosen provider key (`GEMINI_API_KEY` or `OPENAI_API_KEY`) and `QDRANT_API_KEY` as server secrets. Gemini is preferred when both keys are present; set `AI_PROVIDER` explicitly for hosted deployments. The Gemini deployment does not retain an OpenAI key, so quota failures cannot consume OpenAI credits. Set the matching model, Qdrant URL, collection, timeout, and price values as runtime settings. Redeploy the existing saved Site version or publish the updated source to activate a new environment revision. Do not change `.openai/hosting.json` to store credentials.
 
 Check `/api/health` after deployment. `mode: live` and `retrieval: qdrant` indicate that those providers are configured; successful calls must still be verified with:
 
