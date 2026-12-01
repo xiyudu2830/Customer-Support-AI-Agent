@@ -21,7 +21,18 @@ async function checked(path: string, init?: RequestInit) {
     throw new Error(`Smoke check failed at ${path}: HTTP ${response.status}`);
   return response;
 }
-const health = await (await checked("/api/health")).json();
+let health = await (await checked("/api/health")).json();
+const expectedProvider = process.argv[3];
+for (
+  let attempt = 0;
+  expectedProvider && health.provider !== expectedProvider && attempt < 15;
+  attempt++
+) {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  health = await (await checked("/api/health")).json();
+}
+if (expectedProvider && health.provider !== expectedProvider)
+  throw new Error("The expected provider has not reached this deployment yet.");
 const sessionResponse = await checked("/api/session");
 const cookie = sessionResponse.headers.get("set-cookie")?.split(";")[0];
 const usage: { inputTokens: number; outputTokens: number; cost: number }[] = [];
@@ -128,6 +139,8 @@ console.log(
       origin,
       status: "passed",
       mode: health.mode,
+      provider: health.provider,
+      model: health.model,
       retrieval: health.retrieval,
       storage: health.storage,
       modelInputTokens: usage.reduce((sum, m) => sum + m.inputTokens, 0),
