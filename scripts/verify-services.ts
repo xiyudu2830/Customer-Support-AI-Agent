@@ -1,6 +1,7 @@
 import { loadEnv } from "vite";
 import { generate } from "../src/server/model";
 import { retrieve } from "../src/server/retrieval";
+import { modelProvider } from "../src/server/provider";
 
 const env = { ...loadEnv("development", process.cwd(), ""), ...process.env };
 let failed = false;
@@ -25,7 +26,7 @@ if (env.QDRANT_URL) {
   console.log(
     "SKIP: QDRANT_URL is not configured; the app uses its embedded demo index.",
   );
-if (env.OPENAI_API_KEY) {
+if (modelProvider(env).enabled) {
   try {
     const result = await generate(
       env,
@@ -37,7 +38,7 @@ if (env.OPENAI_API_KEY) {
     if (!result.text.includes("[refund-pro]"))
       throw new Error("Missing citation");
     console.log(
-      `PASS: The model returned a completed, cited answer (${result.inputTokens} input / ${result.outputTokens} output tokens${result.estimated ? ", estimated" : ", provider usage"}).`,
+      `PASS: ${modelProvider(env).model} returned a completed, cited answer (${result.inputTokens} input / ${result.outputTokens} output tokens${result.estimated ? ", estimated" : ", provider usage"}).`,
     );
   } catch {
     failed = true;
@@ -47,6 +48,6 @@ if (env.OPENAI_API_KEY) {
   }
 } else
   console.log(
-    "SKIP: OPENAI_API_KEY is not configured; the app uses its deterministic demo renderer.",
+    "SKIP: No model key is configured; the app uses its deterministic demo renderer.",
   );
 if (failed) process.exitCode = 1;
