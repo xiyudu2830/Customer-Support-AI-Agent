@@ -168,8 +168,12 @@ function App() {
   async function load() {
     try {
       const [s, h, p] = await Promise.all([
-        fetch("/api/session").then(checkJSON),
-        fetch("/api/health").then(checkJSON),
+        fetch(`/api/session?fresh=${crypto.randomUUID()}`, {
+          cache: "no-store",
+        }).then(checkJSON),
+        fetch(`/api/health?fresh=${crypto.randomUUID()}`, {
+          cache: "no-store",
+        }).then(checkJSON),
         fetch("/api/policies").then(checkJSON),
       ]);
       setSession(s);
