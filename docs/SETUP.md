@@ -57,4 +57,4 @@ Authenticate local Git for write access to `xiyudu2830/Customer-Support-AI-Agent
 
 Use Chrome or Edge on the deployed HTTPS URL. Allow microphone access and wear headphones. Ask about refund eligibility, request a simulated refund, then ask its status in voice mode. Ask about API setup and interrupt the spoken response with a question about invoices. Test the Stop control and continue the same session in chat.
 
-Confirm that the waveform follows microphone input, interim words appear, the interrupted answer stops, the final utterance is sent once, and the next response uses the existing session. Browser recognition and room acoustics must be tested on the actual recording device. Then record the screen and webcam using `docs/WALKTHROUGH.md`; add the resulting Loom URL to the submission.
+Confirm that the waveform follows microphone input, interim words appear, the interrupted answer stops, the final utterance is sent once, and the next response uses the existing session. Browser recognition and room acoustics must be tested on the actual recording device. Then record a 5–8-minute screen and webcam walkthrough; add the resulting Loom URL to the submission.

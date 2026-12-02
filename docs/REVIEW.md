@@ -91,4 +91,4 @@ The action tools, identities, and handoff tickets are simulations. They do not a
 
 Feature hashing is lexical, and the term guard can reject valid paraphrases. The small regression set is not a broad retrieval benchmark. Citation membership does not prove claim entailment. Browser recognition and acoustic interruption must be verified on the actual recording device; HTTP and transcript tests do not substitute for that scene.
 
-The final submission needs the last follow-up source/documentation push and a 5–8-minute screen + owner-webcam Loom recording with the physical voice scene. The reviewed frontend rollout is verified. See `WALKTHROUGH.md` and `TRANSCRIPT.md` for the recording sequence; `REFERENCE_TRANSCRIPT.md` matches the edited reference video's synthesized narration. The reference is not the completed owner Loom.
+The final submission needs the last follow-up source/documentation push and a 5–8-minute screen + owner-webcam Loom recording with the physical voice scene. The reviewed frontend rollout is verified. Recording scripts and reference narration are kept locally. The reference video is not the completed owner Loom.

@@ -10,3 +10,8 @@ coverage/
 *.log
 .DS_Store
 .vercel/
+
+# Local recording materials
+/docs/REFERENCE_TRANSCRIPT.md
+/docs/TRANSCRIPT.md
+/docs/WALKTHROUGH.md

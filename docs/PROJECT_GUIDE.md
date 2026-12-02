@@ -95,4 +95,4 @@ Keep keys server-side. Local and hosted environment settings are separate. `npm 
 
 For the current Gemini → OpenAI policy, see `FAILOVER.md`. `npm run verify:failover` verifies a real backup call with an invalid primary key confined to that local request. Model attempts, including fallback, share the hosted cap; failure simulations remain free of model calls.
 
-Read `REVIEW.md` for the requirement-to-evidence mapping, `TRANSCRIPT.md` for the spoken presentation, and `WALKTHROUGH.md` for the recording sequence.
+Read `REVIEW.md` for the requirement-to-evidence mapping and `CAPABILITIES.md` for supported conversation flows.
