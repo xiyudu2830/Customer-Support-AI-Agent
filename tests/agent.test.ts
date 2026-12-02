@@ -64,6 +64,17 @@ describe("Grounded support orchestration", () => {
   it("answers eligibility without executing a refund", async () => {
     const { result } = await run("Can you explain how I qualify for a refund?");
     expect(result.action).toBeUndefined();
+    const context = JSON.parse(result.trace!.context);
+    expect(context.accountChecks).toMatchObject({
+      identityVerified: true,
+      subscriptionTier: "pro",
+      status: "active",
+      paymentAgeDays: 5,
+      apiCalls: 12,
+    });
+    expect(result.trace?.system).toContain(
+      "Never invent labels such as [profile]",
+    );
   });
   it.each([
     "How do I cancel my subscription?",

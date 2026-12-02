@@ -340,7 +340,7 @@ export async function runAgent(
         }),
         "Resolve tier and entitlements",
       );
-      await step(
+      const contract = await step(
         "get_contract",
         "Validate contract",
         () => ({
@@ -460,8 +460,10 @@ export async function runAgent(
               if (
                 intent === "refund" &&
                 !(
-                  5 <= (session.profile.tier === "pro" ? 14 : 7) &&
-                  12 < (session.profile.tier === "pro" ? 100 : 25)
+                  contract.paymentAgeDays <=
+                    (session.profile.tier === "pro" ? 14 : 7) &&
+                  contract.apiCalls <
+                    (session.profile.tier === "pro" ? 100 : 25)
                 )
               )
                 throw new Error("Refund eligibility checks failed");
@@ -504,6 +506,12 @@ export async function runAgent(
               verified: false,
             },
         sources,
+        accountChecks: {
+          identityVerified: session.profile.verified,
+          subscriptionTier: session.profile.tier,
+          ...contract,
+          source: "Server-owned simulated account tools",
+        },
         action: action || null,
         actionHistory: session.actions.slice(-12),
         verification,
