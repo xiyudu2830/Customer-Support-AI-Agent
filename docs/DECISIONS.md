@@ -16,6 +16,8 @@ A reviewer can run the app without a model account or hosted database. The exact
 
 The trade-off is weak paraphrase recall and possible feature-hash collisions. For a large corpus, use a learned embedding model, an evaluated hybrid retriever, metadata access rules, and a calibrated abstention threshold. Atomic chunks currently keep all decision conditions together; overlap is unnecessary for this authored corpus.
 
+The review reproduced a high-score collision for an unrelated quantum-physics question. Both adapters now require normalized query terms to occur in the actual candidate text before retaining its vector score. This conservative secondary check fixes that observed failure without changing the indexed vectors. The twelve-question regression set is a focused guard against regressions, not a broad accuracy benchmark.
+
 ## SSE over WebSockets
 
 The client sends one question and consumes a sequence of progress and answer events. SSE framing over a streamed POST supports cookies, AbortController, and structured events without a WebSocket connection lifecycle. It is appropriate for this request/response voice pipeline. A low-latency, full-duplex audio product would benefit from WebRTC with a dedicated realtime provider.
