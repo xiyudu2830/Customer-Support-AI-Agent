@@ -174,4 +174,13 @@ describe("Conversational support routes", () => {
     expect(route.outOfScope).toBe(true);
     expect(route.query).toBe("Explain quantum physics");
   });
+  it("does not force a new descriptive issue into an unrelated old topic", async () => {
+    const first = await turn("How do I invite a teammate?");
+    const route = conversationRoute(
+      "It throws me back to the welcome screen whenever I try to enter",
+      first.session,
+    );
+    expect(route.topic).toBe("general");
+    expect(route.needsInterpretation).toBe(true);
+  });
 });

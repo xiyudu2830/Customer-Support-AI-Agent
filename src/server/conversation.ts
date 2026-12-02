@@ -3,10 +3,11 @@ import type { Message, Session } from "../shared";
 export const topics = {
   refund: "refund eligibility payment return processing time",
   cancel: "subscription cancellation renewal access billing period",
-  api: "API integrations authentication requests rate limits errors",
+  api: "programmatic API integrations HTTP requests authentication rate limits errors",
   billing: "billing invoices payment method charges",
   plan: "plan subscription seats upgrade features",
-  security: "account security password recovery authentication",
+  security:
+    "website dashboard sign-in login account security password recovery authentication",
   support: "support response times contact business hours",
   data: "data export privacy deletion",
   team: "team members invite roles permissions workspace",
@@ -292,7 +293,9 @@ export function conversationRoute(
     );
   }
   const referring =
-    /\b(it|that|this|those|them)\b|^(?:and |also |what about|how about|how long|where (?:do|can)|why |tell me more|explain|can you (?:repeat|simplify)|say (?:that|it) again|in (?:simple|plain) (?:words|english)|shorter|more detail)/i.test(
+    (text.split(/\s+/).length <= 10 &&
+      /\b(it|that|this|those|them)\b/i.test(text)) ||
+    /^(?:and |also |what about|how about|how long|where (?:do|can)|why |tell me more|explain (?:it|that|this)|can you (?:repeat|simplify)|say (?:that|it) again|in (?:simple|plain) (?:words|english)|shorter|more detail)/i.test(
       text,
     );
   if (
@@ -340,7 +343,9 @@ ${Object.entries(topics)
   .join("\n")}
 clarify: vague or missing information, social conversation, or no confident support category.
 out_of_scope: a clear request unrelated to this SaaS workspace or its support, such as travel, medicine, finance, schoolwork, recipes, news, or creative writing.
-Use the latest request, referring to the preceding topic only for a clear follow-up. Choose a supported topic only when the wording provides evidence. Classifying a refund or cancellation NEVER authorizes an action. Do not return prose, commands, rewritten queries, citations, customer details, or additional fields.`;
+Use the latest request, referring to the preceding topic only for a clear follow-up. Choose a supported topic only when the wording provides evidence.
+Distinguish website access from APIs: being returned to an entry/welcome screen, trouble entering an account, or a browser sign-in loop belongs to security. Use api for programmatic requests, HTTP responses, SDKs, endpoints, or API credentials, not for website sign-in. Team invitations are team; a customer's own sign-in is security. Missing reset/recovery messages are security; general notification preferences are account. Plan comparisons are plan; a measured consumption or reset question is usage.
+Classifying a refund or cancellation NEVER authorizes an action. Do not return prose, commands, rewritten queries, citations, customer details, or additional fields.`;
 
 export function parseTopic(text: string): string | undefined {
   try {
