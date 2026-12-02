@@ -55,9 +55,10 @@ export async function generate(
     signal.throwIfAborted();
     const provider = providerConfig(env, id);
     const pieces: string[] = [];
+    let result: Generation;
     try {
       const adapter = id === "gemini" ? generateGemini : generateOpenAI;
-      const result = await adapter(
+      result = await adapter(
         env,
         provider.model,
         SYSTEM_PROMPT,
@@ -68,19 +69,6 @@ export async function generate(
         maxTokens,
       );
       signal.throwIfAborted();
-      attempts.push({
-        provider: id,
-        model: provider.model,
-        status: "completed",
-      });
-      // A failed primary attempt must never leak partial text into the backup answer.
-      pieces.forEach(delta);
-      return {
-        ...result,
-        provider: id,
-        model: provider.model,
-        attempts: [...attempts],
-      };
     } catch (error) {
       signal.throwIfAborted();
       attempts.push({
@@ -92,6 +80,19 @@ export async function generate(
       });
       throw error;
     }
+    attempts.push({ provider: id, model: provider.model, status: "completed" });
+    // Failed primary text is discarded; consumer errors never become provider outages.
+    for (const piece of pieces) {
+      signal.throwIfAborted();
+      delta(piece);
+    }
+    signal.throwIfAborted();
+    return {
+      ...result,
+      provider: id,
+      model: provider.model,
+      attempts: [...attempts],
+    };
   }
   try {
     if (!providerConfig(env, primary.id).enabled) {

@@ -54,6 +54,41 @@ describe("Bounded Gemini to OpenAI failover", () => {
     expect(answer.attempts?.map((a) => a.status)).toEqual(["completed"]);
     expect(fetch).toHaveBeenCalledOnce();
   });
+  it("does not fail over or report a provider outage when a consumer stops completed output", async () => {
+    const abort = new AbortController();
+    const fetch = vi.fn().mockResolvedValue(gemini());
+    vi.stubGlobal("fetch", fetch);
+    await expect(
+      request(settings, abort.signal, () =>
+        abort.abort(new Error("User stopped")),
+      ),
+    ).rejects.toThrow("User stopped");
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+  it("counts both network attempts and refuses any further generation at the cap", async () => {
+    let calls = 0;
+    const db = {
+      prepare: () => ({
+        bind: (maximum: number) => ({
+          first: async () => (calls < maximum ? { calls: ++calls } : null),
+        }),
+      }),
+    } as unknown as D1Database;
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(openai());
+    vi.stubGlobal("fetch", fetch);
+    const settingsWithBudget = { ...settings, DB: db, MAX_MODEL_CALLS: "2" };
+    await expect(request(settingsWithBudget)).resolves.toMatchObject({
+      provider: "openai",
+    });
+    await expect(request(settingsWithBudget)).rejects.toThrow(
+      "budget is exhausted",
+    );
+    expect(calls).toBe(2);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
   it.each([400, 401, 402, 403, 404, 408, 429, 500, 503, 504])(
     "uses exactly one backup after Gemini HTTP %s",
     async (status) => {
