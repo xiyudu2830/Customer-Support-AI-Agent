@@ -4,6 +4,9 @@ The release is verified with strict TypeScript, behavioral tests, API tests, a p
 
 ## Current work — December 1, 2026
 
+- The backend hostname was renamed to https://relay-support.coytang3.chatgpt.site, removing the personal name. Removing the hosting suffix requires the separate public frontend deployment or a custom domain.
+- A Vercel frontend configuration is prepared with a same-origin API rewrite and no API caching. Publication and browser-level proxy verification await the owner's Vercel account connection. Exact trusted-origin and host-only session-cookie behavior are covered by four new API tests.
+
 - Automated suite against Qdrant Cloud: **72 passed, 0 skipped**. The integration test created an isolated collection, indexed and queried the actual policy corpus, verified tier filtering, and removed the test collection.
 - New behavioral coverage includes speech echo suppression across playback boundaries, one submission per final utterance, spoken Stop commands, safe retries after `SESSION_BUSY`, cancellation of queued retries, incomplete provider-stream rejection, measured zero token counts, and action-specific receipt recall.
 - A server abort test verifies that the session lease releases before the next voice-mode request is accepted. Transcript tests exercise control logic, not a physical microphone or acoustic echo cancellation.

@@ -39,7 +39,7 @@ Set the chosen provider key (`GEMINI_API_KEY` or `OPENAI_API_KEY`) and `QDRANT_A
 Check `/api/health` after deployment. `mode: live` and `retrieval: qdrant` indicate that those providers are configured; successful calls must still be verified with:
 
 ```bash
-npm run smoke -- https://relay-support-agent-xiyudu.coytang3.chatgpt.site
+npm run smoke -- https://relay-support.coytang3.chatgpt.site
 ```
 
 This creates a fictional session and checks grounding, simulated refund execution, receipt recall through the voice-mode API, retry idempotency, out-of-scope handoff, and session restoration. It does not test physical audio capture or playback.
