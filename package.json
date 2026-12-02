@@ -13,6 +13,7 @@
     "verify:services": "tsx scripts/verify-services.ts",
     "verify:failover": "tsx scripts/verify-failover.ts",
     "smoke": "tsx scripts/smoke.ts",
+    "smoke:conversation": "tsx scripts/smoke-conversation.ts",
     "check": "tsc --noEmit"
   },
   "dependencies": {
