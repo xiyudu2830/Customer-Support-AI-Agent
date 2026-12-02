@@ -38,8 +38,12 @@ if (modelProvider(env).enabled) {
     if (!result.text.includes("[refund-pro]"))
       throw new Error("Missing citation");
     console.log(
-      `PASS: ${modelProvider(env).model} returned a completed, cited answer (${result.inputTokens} input / ${result.outputTokens} output tokens${result.estimated ? ", estimated" : ", provider usage"}).`,
+      `PASS: ${result.model || modelProvider(env).model} returned a completed, cited answer (${result.inputTokens} input / ${result.outputTokens} output tokens${result.estimated ? ", estimated" : ", provider usage"}).`,
     );
+    if (result.attempts?.some((attempt) => attempt.status !== "completed"))
+      console.log(
+        "NOTE: The preferred provider did not complete; the configured backup answered.",
+      );
   } catch {
     failed = true;
     console.error(
