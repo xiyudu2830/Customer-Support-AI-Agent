@@ -42,7 +42,7 @@ const matchers: [Topic, RegExp][] = [
   ],
   [
     "account",
-    /notification|display name|change.{0,20}(?:email|address)|update.{0,20}profile|email.{0,20}(?:change|arriv|receiv)/i,
+    /notification|display name|change.{0,20}email|update.{0,20}profile|email.{0,20}(?:change|arriv|receiv)/i,
   ],
   [
     "billing",
@@ -170,6 +170,7 @@ export interface ConversationRoute {
   outOfScope?: boolean;
   accountQuestion?: boolean;
   needsInterpretation?: boolean;
+  specialistRequired?: string;
 }
 
 function previousContext(session: Session, query: string) {
@@ -215,9 +216,11 @@ export function conversationRoute(
     /human|person|agent|specialist|representative/i.test(text)
   )
     return { ...route, humanRequested: true };
+  const specialist = specialistReason(text);
+  if (specialist) return { ...route, specialistRequired: specialist };
   if (
     topic === "general" &&
-    /what (?:can|do) you (?:do|help|support)|what.{0,15}(help me with|capabilit)|how can you help|how do (?:i|we) use (?:you|relay)|\bhelp menu\b|^(?:help|help me|i need help|can you help me|support)[?.!\s]*$/i.test(
+    /what (?:can|do) you (?:do|help|support)|what.{0,15}(help me with|capabilit|capable)|how can you help|how do (?:i|we) use (?:you|relay)|\bhelp menu\b|^(?:help|help me|i need help|can you help me|support)[?.!\s]*$/i.test(
       text,
     )
   )
@@ -361,6 +364,9 @@ export function pendingActionFor(
   answer: Message,
 ): "refund" | "cancel" | undefined {
   if (answer.action || answer.escalated) return undefined;
+  if (answer.resolution === "clarification") return undefined;
+  if (topic === "cancel" && /cancel|renewal/i.test(answer.content))
+    return "cancel";
   if (
     topic === "refund" &&
     /eligible|qualif|meets.{0,20}(?:check|requirement)/i.test(answer.content) &&
@@ -369,5 +375,28 @@ export function pendingActionFor(
     )
   )
     return "refund";
+  return undefined;
+}
+
+export function specialistReason(query: string): string | undefined {
+  if (/duplicate charge|charged (?:me )?twice|disput|chargeback/i.test(query))
+    return "A billing specialist must investigate duplicate or disputed charges. Keep the invoice or charge reference available; do not share full card details. This simulated handoff saves the request but does not contact a real billing team.";
+  if (
+    /(?:my|our).{0,30}(?:compromis|hack|breach)|(?:compromis|hack|breach).{0,30}(?:my|our)|legal advice/i.test(
+      query,
+    )
+  )
+    return "This request requires specialist review. For compromised access, the security team must verify identity before restoring access. Do not share passwords, recovery codes, or API keys in chat.";
+  const informational =
+    /^(?:how|what|why|when|where|can you explain|could you explain|tell me about|explain)\b/i.test(
+      query,
+    );
+  if (
+    !informational &&
+    /(?:delete|erase|purge).{0,25}(?:my|our|the).{0,20}(?:account|workspace|data)/i.test(
+      query,
+    )
+  )
+    return "Account deletion requires identity verification and privacy-team review. No data has been deleted. A workspace administrator can export data from Settings > Data > Export before requesting deletion.";
   return undefined;
 }

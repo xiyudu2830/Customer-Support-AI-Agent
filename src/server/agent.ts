@@ -240,12 +240,10 @@ export async function runAgent(
           async () => {
             const routingRequest = JSON.stringify({
               request: query,
-              precedingConversation: session.messages
-                .slice(-2)
-                .map((m) => ({
-                  role: m.role,
-                  content: m.content.slice(0, 500),
-                })),
+              precedingConversation: session.messages.slice(-2).map((m) => ({
+                role: m.role,
+                content: m.content.slice(0, 500),
+              })),
             });
             routingTrace = { system: ROUTING_PROMPT, request: routingRequest };
             const generation = await generate(
@@ -361,6 +359,10 @@ export async function runAgent(
         await handoff(
           "You asked to speak to a person. This simulated handoff saves your conversation and account context for review; it does not contact an external support team.",
         );
+      } else if (route.specialistRequired) {
+        verification =
+          "Escalated: sensitive request requires specialist authority";
+        await handoff(route.specialistRequired);
       } else if (route.outOfScope) {
         verification = "Escalated: outside Relay support scope";
         await handoff(
@@ -430,17 +432,13 @@ export async function runAgent(
             "Clarification: no reliable policy evidence; no ticket created";
           directAnswer =
             "I couldn't find a reliable policy match for that wording. What are you trying to do, and where are you getting stuck? I can help with subscriptions, billing, sign-in, teams, data exports, and API issues. If you'd prefer a specialist, just ask.";
-        } else if (intent === "refund" && session.profile.tier === "enterprise")
-          await handoff(
-            "Enterprise refunds require your account manager to review the signed agreement.",
-          );
-        else if (
-          /delet|legal|compliance|breach|compromis|disput|duplicate charge/i.test(
-            query,
-          )
+        } else if (
+          intent === "refund" &&
+          session.profile.tier === "enterprise" &&
+          (actionRequested(query, intent) || route.confirmation)
         )
           await handoff(
-            "This request requires specialist review. No sensitive account changes have been made.",
+            "Enterprise refunds require your account manager to review the signed agreement.",
           );
         else if (actionRequested(query, intent) || route.confirmation) {
           const existing = session.actions.find(
@@ -497,7 +495,13 @@ export async function runAgent(
         emit({ type: "sources", data: sources });
       }
       const context = JSON.stringify({
-        profile: session.profile,
+        profile: session.profile.verified
+          ? session.profile
+          : {
+              tier: session.profile.tier,
+              contract: session.profile.contract,
+              verified: false,
+            },
         sources,
         action: action || null,
         actionHistory: session.actions.slice(-12),
@@ -649,7 +653,9 @@ export async function runAgent(
     };
     if (pendingAction)
       assistant.suggestions = [
-        "Please issue my refund",
+        pendingAction === "refund"
+          ? "Please issue my refund"
+          : "Please cancel my renewal",
         "How long does a refund take?",
         "How do I cancel renewal?",
       ];

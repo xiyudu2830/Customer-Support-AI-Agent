@@ -146,6 +146,28 @@ describe("Conversational support routes", () => {
     expect(answer.action?.type).toBe("handoff");
     expect(answer.trace?.verification).toContain("explicitly requested");
   });
+  it("explains the Enterprise refund process without opening an unsolicited ticket", async () => {
+    const { answer } = await turn(
+      "What is the Enterprise refund policy?",
+      await newSession({}, "enterprise"),
+    );
+    expect(answer.action).toBeUndefined();
+    expect(answer.content).toContain("account manager");
+    expect(answer.supportContext?.pendingAction).toBeUndefined();
+  });
+  it("explains deletion policy without treating an informational question as an action", async () => {
+    const { answer } = await turn("How does account deletion work?");
+    expect(answer.action).toBeUndefined();
+    expect(answer.citations?.some((s) => s.id === "data")).toBe(true);
+  });
+  it.each([
+    "Please delete my account",
+    "I was charged twice",
+    "My account has been hacked",
+  ])("retains specialist review for a sensitive request: %s", async (query) => {
+    const { answer } = await turn(query);
+    expect(answer.action?.type).toBe("handoff");
+  });
   it("does not inherit the previous topic for a new, unrelated request", async () => {
     const first = await turn("What is the refund policy?");
     const route = conversationRoute("Explain quantum physics", first.session);
