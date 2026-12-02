@@ -63,6 +63,7 @@ type Health = {
   retrieval: string;
   storage: string;
   policies: number;
+  fallback?: string | null;
 };
 const starters = [
   {
@@ -1403,6 +1404,16 @@ function App() {
                   <dd>{health?.model || "Loading…"}</dd>
                 </div>
                 <div>
+                  <dt>Backup provider</dt>
+                  <dd>
+                    {health
+                      ? health.fallback === "openai"
+                        ? "OpenAI · automatic failover"
+                        : "None configured"
+                      : "Loading…"}
+                  </dd>
+                </div>
+                <div>
                   <dt>Vector search</dt>
                   <dd>{health?.retrieval || "Loading…"}</dd>
                 </div>
@@ -1748,6 +1759,12 @@ function TraceView({ trace }: { trace: Trace }) {
         <span>{trace.verification}</span>
         <small>{trace.historyTurns} previous messages</small>
       </div>
+      {!!trace.providerAttempts?.length && (
+        <div>
+          <span className="trace-label">PROVIDER ATTEMPTS</span>
+          <pre>{JSON.stringify(trace.providerAttempts, null, 2)}</pre>
+        </div>
+      )}
     </div>
   );
 }
@@ -1774,7 +1791,9 @@ function MetricView({ metric: m }: { metric: Metrics }) {
           {
             label: "Estimated model cost",
             value: `$${m.cost.toFixed(5)}`,
-            sub: "Configured per-token pricing",
+            sub: m.usageIncomplete
+              ? "Completed provider only · failed usage unknown"
+              : "Configured per-token pricing",
           },
           {
             label: "Retrieval score",
@@ -1791,6 +1810,8 @@ function MetricView({ metric: m }: { metric: Metrics }) {
         ))}
       </div>
       <p className="metric-note">
+        {m.usageIncomplete &&
+          "Failed provider attempts did not report complete usage. Displayed tokens and cost cover only the completed response and may understate total provider charges. "}
         Demo answers use zero model tokens. Metrics measure this request; they
         are not aggregate production statistics.
       </p>

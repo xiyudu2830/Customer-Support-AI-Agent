@@ -63,6 +63,7 @@ export async function api(
       retrieval: env.QDRANT_URL ? "qdrant" : "embedded",
       storage: env.DB ? "D1 · durable" : "process memory · local demo",
       policies: policies.length,
+      fallback: modelProvider(env).fallbackEnabled ? "openai" : null,
     });
   const store = createStore(env);
   if (path === "/api/policies" && request.method === "GET")

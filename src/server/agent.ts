@@ -1,6 +1,6 @@
 import { retrieve } from "./retrieval";
-import { generate, SYSTEM_PROMPT } from "./model";
-import { modelProvider } from "./provider";
+import { generate, SYSTEM_PROMPT, ModelGenerationError } from "./model";
+import { modelProvider, providerConfig } from "./provider";
 import type {
   Action,
   AgentEvent,
@@ -11,6 +11,7 @@ import type {
   Session,
   Step,
   Trace,
+  ProviderAttempt,
 } from "../shared";
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -92,6 +93,11 @@ export async function runAgent(
   commitAction?: (action: Action) => Promise<void>,
 ): Promise<Message> {
   const provider = modelProvider(env);
+  let billingProvider = provider;
+  let actualProvider: "gemini" | "openai" | undefined;
+  let providerAttempts: ProviderAttempt[] = [];
+  let fallbackStep: Step | undefined;
+  let fallbackStarted = 0;
   const started = performance.now(),
     traceId = crypto.randomUUID(),
     steps: Step[] = [],
@@ -402,12 +408,38 @@ export async function runAgent(
             session.messages.map((m) => ({ role: m.role, content: m.content })),
             signal,
             () => {},
+            (reason) => {
+              fallbackStarted = performance.now();
+              fallbackStep = {
+                id: "provider_fallback",
+                name: "Switch to OpenAI",
+                status: "running",
+                detail: `Gemini ${reason.replaceAll("_", " ")}; trying the configured OpenAI backup once`,
+              };
+              steps.push(fallbackStep);
+              emit({ type: "step", data: { ...fallbackStep } });
+            },
           ),
         "Generate using verified context",
       );
       inputTokens = generation.inputTokens;
       outputTokens = generation.outputTokens;
       estimated = generation.estimated;
+      model = generation.model || model;
+      actualProvider = generation.provider;
+      providerAttempts = generation.attempts || [];
+      if (actualProvider)
+        billingProvider = {
+          ...providerConfig(env, actualProvider),
+          fallbackEnabled: false,
+        };
+      if (fallbackStep) {
+        fallbackStep.status = "done";
+        fallbackStep.duration = Math.round(performance.now() - fallbackStarted);
+        fallbackStep.detail = `Completed with ${model}; account checks and citation verification remain enforced`;
+        tools.push(fallbackStep.id);
+        emit({ type: "step", data: { ...fallbackStep } });
+      }
       const cited = [...generation.text.matchAll(/\[([a-z][a-z0-9-]+)\]/g)].map(
         (m) => m[1],
       );
@@ -440,6 +472,14 @@ export async function runAgent(
     }
   } catch (e) {
     if (signal.aborted) throw e;
+    if (e instanceof ModelGenerationError) providerAttempts = e.attempts;
+    if (fallbackStep?.status === "running") {
+      fallbackStep.status = "error";
+      fallbackStep.duration = Math.round(performance.now() - fallbackStarted);
+      fallbackStep.detail =
+        "OpenAI backup did not complete; preparing a safe handoff";
+      emit({ type: "step", data: { ...fallbackStep } });
+    }
     const reason =
       e instanceof Error ? e.message : "An upstream service failed";
     verification = `Fallback: ${reason}`;
@@ -464,14 +504,19 @@ export async function runAgent(
     };
   }
   // Preserve the exact prompt context while publishing the final guardrail outcome.
-  assistant.trace = { ...assistant.trace, verification, tools: [...tools] };
+  assistant.trace = {
+    ...assistant.trace,
+    verification,
+    tools: [...tools],
+    ...(providerAttempts.length ? { providerAttempts } : {}),
+  };
   emit({ type: "trace", data: assistant.trace });
   // Demo has no LLM usage. Real usage is measured or explicitly estimated.
   const cost =
     model.startsWith("Grounded") || !provider.enabled
       ? 0
-      : (inputTokens * provider.inputRate +
-          outputTokens * provider.outputRate) /
+      : (inputTokens * billingProvider.inputRate +
+          outputTokens * billingProvider.outputRate) /
         1e6;
   assistant.metrics = {
     latencyMs: Math.round(performance.now() - started),
@@ -484,6 +529,15 @@ export async function runAgent(
     confidence,
     retrieval: retrievalProvider,
     traceId,
+    ...(actualProvider ? { provider: actualProvider } : {}),
+    ...(providerAttempts.length
+      ? {
+          providerAttempts,
+          usageIncomplete: providerAttempts.some(
+            (attempt) => attempt.status === "failed",
+          ),
+        }
+      : {}),
   };
   emit({ type: "metrics", data: assistant.metrics });
   return assistant;
