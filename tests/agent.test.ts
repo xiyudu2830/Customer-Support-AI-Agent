@@ -177,7 +177,7 @@ describe("Grounded support orchestration", () => {
   it.each(["timeout", "rate_limit", "tool_failure"] as const)(
     "keeps the session actionable after %s",
     async (scenario) => {
-      const { result } = await run(
+      const { result, events } = await run(
         "How do I integrate the API?",
         undefined,
         scenario,
@@ -186,6 +186,10 @@ describe("Grounded support orchestration", () => {
       expect(result.action?.type).toBe("handoff");
       expect(result.content).toContain("retry");
       expect(result.steps?.some((s) => s.status === "error")).toBe(true);
+      expect(result.trace?.verification).toContain("Fallback:");
+      const finalTrace = events.filter((event) => event.type === "trace").at(-1);
+      expect(finalTrace?.data).toEqual(result.trace);
+      expect(result.trace?.tools).toContain("create_handoff");
     },
   );
   it("preserves a completed action if answer generation fails", async () => {

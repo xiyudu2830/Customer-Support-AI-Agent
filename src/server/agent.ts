@@ -459,8 +459,10 @@ export async function runAgent(
       verification,
       tools,
     };
-    emit({ type: "trace", data: assistant.trace });
   }
+  // Preserve the exact prompt context while publishing the final guardrail outcome.
+  assistant.trace = { ...assistant.trace, verification, tools: [...tools] };
+  emit({ type: "trace", data: assistant.trace });
   // Demo has no LLM usage. Real usage is measured or explicitly estimated.
   const cost =
     model.startsWith("Grounded") || !provider.enabled
