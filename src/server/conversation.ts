@@ -13,6 +13,7 @@ export const topics = {
   usage: "usage dashboard API calls monthly allowance reset",
   webhooks: "webhook delivery events signing retries",
   onboarding: "getting started workspace setup onboarding",
+  account: "profile email address notification settings",
 } as const;
 export type Topic = keyof typeof topics;
 
@@ -25,11 +26,11 @@ const matchers: [Topic, RegExp][] = [
   ["webhooks", /web.?hooks?|event delivery|signing secret/i],
   [
     "security",
-    /password|sign.?in|log.?in|log.?on|locked out|lockout|two.factor|\b2fa\b|authenticator|recover.{0,15}account/i,
+    /password|sign.?in|log.?in|log.?on|locked out|lockout|two.factor|\b2fa\b|authenticator|recover.{0,15}account|(?:can't|cannot|unable to) (?:get into|access|enter) (?:my |the )?(?:account|workspace)/i,
   ],
   [
     "team",
-    /team|\bseats?\b|invite|\bmembers?\b|\broles?\b|permissions?|coworker|colleague/i,
+    /team|\bseats?\b|invit|\bmembers?\b|\broles?\b|permissions?|coworker|colleague/i,
   ],
   [
     "usage",
@@ -37,7 +38,11 @@ const matchers: [Topic, RegExp][] = [
   ],
   [
     "api",
-    /\bapi\b|integrat|rate.?limit|\b(401|403|429|500|502|503|504)\b|bearer|endpoint|requests per|throttl|backoff|credential|rotate.{0,12}key/i,
+    /\bapi\b|integrat|rate.?limit|\b(401|403|429|500|502|503|504)\b|bearer|endpoint|requests per|too many requests|unauthorized|forbidden|throttl|backoff|credential|rotate.{0,12}key/i,
+  ],
+  [
+    "account",
+    /notification|display name|change.{0,20}(?:email|address)|update.{0,20}profile|email.{0,20}(?:change|arriv|receiv)/i,
   ],
   [
     "billing",
@@ -57,7 +62,7 @@ const matchers: [Topic, RegExp][] = [
   ],
   [
     "plan",
-    /\bplans?\b|\btier\b|upgrad|downgrad|subscription|pricing|price|cost|features|included|\binclude\w*\b|\bsso\b|saml/i,
+    /\bplans?\b|\btier\b|\bstarter\b|\bpro\b|\benterprise\b|upgrad|downgrad|subscription|pricing|price|cost|features|included|\binclude\w*\b|\bsso\b|saml/i,
   ],
 ];
 export function topicFor(query: string): Topic | "general" {
@@ -144,6 +149,11 @@ export function suggestionsFor(topic: string): string[] {
       "What is the response time for my plan?",
       "I would like to speak to a person",
       "What can you help me with?",
+    ],
+    account: [
+      "How do I change my email address?",
+      "How do I adjust email notifications?",
+      "I need help signing in",
     ],
   };
   return suggestions[topic as Topic] || discovery;

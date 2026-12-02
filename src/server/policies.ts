@@ -97,6 +97,78 @@ export const policies: Omit<Citation, "score">[] = [
     content:
       "Workspace administrators can export data from Settings > Data > Export. Account deletion requests must be reviewed by the privacy team after identity verification. Never automatically delete customer data. Escalate legal, compliance, and retention questions to a specialist.",
   },
+  {
+    id: "onboarding",
+    title: "Getting started",
+    section: "Workspace setup",
+    tier: "all",
+    content:
+      "Start by checking the workspace name and subscription under Settings > Workspace. Invite teammates under Settings > Team, within the plan's seat allowance. For an API integration, create a server-side key under Settings > Developer > API keys and make a small test request. Check Settings > Usage to monitor consumption, and Settings > Billing for invoices. Relay guides these steps; it does not create real workspaces or change settings from chat.",
+  },
+  {
+    id: "team-members",
+    title: "Team invitations",
+    section: "Adding and removing members",
+    tier: "all",
+    content:
+      "Workspace owners and administrators invite colleagues from Settings > Team > Invite member. Choose the recipient's work email and the least privileged suitable role. Invitations expire after 72 hours; resend an expired invitation from the pending invitations list. Ask recipients to check spam and that they are signing in with the invited email. Check the plan's seat allowance before adding a member. Removing a member revokes their workspace access but does not delete workspace data. Relay can explain the steps but cannot send invitations or remove real members.",
+  },
+  {
+    id: "workspace-roles",
+    title: "Workspace roles",
+    section: "Owners, administrators, members, and billing",
+    tier: "all",
+    content:
+      "Owners manage workspace ownership and administrator access. Administrators manage team members, integrations, and workspace data exports. Members use workspace features but cannot administer billing, roles, or deletion. Billing administrators can view invoices and update payment methods and the billing address. Check your role under Settings > Team. An existing owner or administrator must approve role changes; Relay cannot grant permissions, transfer ownership, or bypass access checks.",
+  },
+  {
+    id: "usage",
+    title: "Usage and allowances",
+    section: "Monitoring and monthly resets",
+    tier: "all",
+    content:
+      "Settings > Usage shows API calls consumed, remaining monthly allowance, and the current billing-period reset date. The monthly allowance resets at the start of the next billing period, not necessarily on the first calendar day. The reset date and live remaining balance must be read in that workspace; Relay does not have a live usage meter. A monthly allowance is separate from the per-minute API rate limit. When the monthly allowance is exhausted, pause nonessential requests and ask a billing specialist about a plan change. Do not promise automatic overages, rollover, or an allowance increase.",
+  },
+  {
+    id: "api-troubleshooting",
+    title: "API troubleshooting",
+    section: "Authentication, permissions, and transient errors",
+    tier: "all",
+    content:
+      "For HTTP 401 or Unauthorized, check that the request uses Authorization: Bearer followed by an active API key from the correct workspace, with no extra spaces. For HTTP 403 or Forbidden, check the key's permissions, workspace membership, and subscription entitlement; do not bypass access controls. For timeout or HTTP 5xx errors, check the endpoint, connection, and request ID, then retry transient failures with bounded exponential backoff and jitter. Use an idempotency key when retrying a mutation to avoid duplicate work. For HTTP 429, follow the plan-specific rate-limit guide. To rotate a key, create a replacement under Settings > Developer > API keys, update the server secret, test a small request, then revoke the old key. Never paste secrets in support chat.",
+  },
+  {
+    id: "webhooks",
+    title: "Webhook troubleshooting",
+    section: "Delivery, signatures, and retries",
+    tier: "all",
+    content:
+      "Webhook integrations are available on Pro and Enterprise. Administrators configure an HTTPS endpoint under Settings > Developer > Webhooks. Check delivery history for the event ID, HTTP status, and latest attempt. Acknowledge a valid event with a 2xx response and process long-running work asynchronously. Non-2xx responses and timeouts can trigger retries; the exact retry schedule is shown in delivery history. Verify the signature using the endpoint's signing secret and the original raw request body. Deduplicate events by event ID. Check TLS, firewall rules, endpoint logs, and secret rotation if deliveries fail. Relay cannot inspect live endpoint logs, replay events, or reveal signing secrets.",
+  },
+  {
+    id: "payment-failure",
+    title: "Failed payments",
+    section: "Declined cards and renewal issues",
+    tier: "all",
+    content:
+      "If a card is declined or renewal payment fails, a billing administrator should open Settings > Billing, review the invoice status, and update the payment method or billing address. Check expiry, available funds, and any bank authentication request with the card issuer. Do not repeatedly submit the same payment or promise that a payment succeeded. Never share a full card number, CVV, or banking credentials in chat. If the invoice is already paid but access is still blocked, provide only the invoice or charge reference to a billing specialist. Duplicate charges, disputed payments, and chargebacks require specialist review.",
+  },
+  {
+    id: "sign-in-troubleshooting",
+    title: "Sign-in troubleshooting",
+    section: "Missing reset emails and two-factor access",
+    tier: "all",
+    content:
+      "If you are locked out or cannot sign in, use Forgot password on the sign-in page with the account's registered email. Password reset links expire after 30 minutes. If the reset email does not arrive, check spam, confirm the spelling and the original sign-in method, and request a fresh link after a short wait. Enterprise SSO users should contact their workspace administrator about the configured identity provider. For two-factor authentication, use an existing recovery code if available; never send the code in chat. If no recovery method is available, the security team must verify identity before restoring access. Relay cannot reset passwords, disable two-factor authentication, or bypass verification.",
+  },
+  {
+    id: "account-settings",
+    title: "Profile and notification settings",
+    section: "Email changes and notifications",
+    tier: "all",
+    content:
+      "Signed-in users can update their display name and request an email change from Settings > Profile. A new email must be verified before it becomes the sign-in address; workspace SSO may require an administrator instead. Adjust nonessential email notifications under Settings > Notifications. Security and billing notices cannot be disabled through chat. If email delivery is missing, check spam, the registered address, notification preferences, and workplace mail filtering. Relay can guide the steps but cannot change a real profile, verify an email address, or send a message.",
+  },
 ];
 const synonyms: Record<string, string> = {
   refunds: "refund",
@@ -152,6 +224,36 @@ export function words(text: string): string[] {
           "are",
           "get",
           "about",
+          "is",
+          "in",
+          "to",
+          "on",
+          "of",
+          "it",
+          "me",
+          "do",
+          "at",
+          "an",
+          "we",
+          "be",
+          "or",
+          "as",
+          "from",
+          "am",
+          "not",
+          "but",
+          "will",
+          "was",
+          "then",
+          "when",
+          "there",
+          "they",
+          "them",
+          "which",
+          "who",
+          "why",
+          "much",
+          "has",
         ].includes(w),
     );
 }
