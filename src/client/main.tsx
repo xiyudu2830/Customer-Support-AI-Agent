@@ -44,6 +44,7 @@ import { useVoice } from "./useVoice";
 import { requestChat, interruptChat } from "./transport";
 import { SCENARIO_LABELS } from "../shared";
 import { ActionReceipt } from "./ActionReceipt";
+import { workflowFor } from "./workflow";
 import type {
   AgentEvent,
   Citation,
@@ -160,6 +161,15 @@ function App() {
           ? {
               ...m,
               interrupted: true,
+              steps: m.steps?.map((step) =>
+                step.status === "running"
+                  ? {
+                      ...step,
+                      status: "error",
+                      detail: "Interrupted before completion",
+                    }
+                  : step,
+              ),
               content:
                 m.content ||
                 "Response interrupted. Continue whenever you’re ready.",
@@ -373,8 +383,8 @@ function App() {
   const latest = messages.filter((m) => m.role === "assistant").at(-1),
     selected = messages.find((m) => m.id === selectedId) || latest;
   const running = latest?.steps?.find((s) => s.status === "running");
-  const completed =
-    latest?.steps?.filter((s) => s.status === "done").length || 0;
+  const workflow = workflowFor(latest);
+  const completed = workflow.filter((stage) => stage.status === "done").length;
   const metric = selected?.metrics;
   const customer = session?.profile;
   const initials =
@@ -1028,42 +1038,12 @@ function App() {
                   <Zap size={15} />
                   Agent workflow
                   <span>
-                    {completed}/{latest?.steps?.length || 5}
+                    {completed}/{workflow.length}
                   </span>
                 </div>
                 <div className="workflow">
-                  {[
-                    {
-                      id: "verify_identity",
-                      name: "Verify identity",
-                      sub: "Confirm account access",
-                    },
-                    {
-                      id: "get_subscription",
-                      name: "Check subscription",
-                      sub: "Resolve plan & entitlements",
-                    },
-                    {
-                      id: "get_contract",
-                      name: "Validate contract",
-                      sub: "Check status & eligibility",
-                    },
-                    {
-                      id: "retrieve_policies",
-                      name: "Find the right guidance",
-                      sub: "Retrieve tier-specific policies",
-                    },
-                    {
-                      id: "execute_action",
-                      name: "Resolve or take action",
-                      sub: "Answer, act, or hand off",
-                    },
-                  ].map((s, i) => {
-                    const actual =
-                      latest?.steps?.find((st) => st.id === s.id) ||
-                      (i === 4 && latest?.content
-                        ? { status: latest.escalated ? "error" : "done" }
-                        : undefined);
+                  {workflow.map((s) => {
+                    const actual = s;
                     return (
                       <div
                         className={`workflow-step ${actual?.status || ""}`}
