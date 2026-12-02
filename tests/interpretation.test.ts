@@ -120,6 +120,32 @@ describe("Bounded model-assisted request interpretation", () => {
     expect(result.metrics?.providerAttempts).toHaveLength(2);
     expect(result.metrics?.usageIncomplete).toBe(true);
   });
+  it("reuses a successful routing backup rather than retrying the broken primary for the answer", async () => {
+    const openai = (text: string) =>
+      new Response(
+        `data: ${JSON.stringify({ choices: [{ delta: { content: text } }], usage: { prompt_tokens: 100, completion_tokens: 10 } })}\n\ndata: [DONE]\n\n`,
+      );
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 403 }))
+      .mockResolvedValueOnce(openai('{"topic":"security"}'))
+      .mockResolvedValueOnce(
+        openai("Use Forgot password on the sign-in page. [security]"),
+      );
+    vi.stubGlobal("fetch", fetch);
+    const result = await answer(
+      "It throws me back to the welcome screen whenever I try to enter",
+    );
+    expect(result.resolution).toBe("answer");
+    expect(result.metrics?.providerAttempts?.map((a) => a.provider)).toEqual([
+      "gemini",
+      "openai",
+      "openai",
+    ]);
+    expect(result.metrics?.cost).toBeCloseTo(0.000112);
+    expect(fetch.mock.calls[2][0]).toContain("api.openai.com");
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
   it("escalates a clear outside request identified by the model without asking a second model", async () => {
     const fetch = vi.fn().mockResolvedValue(reply('{"topic":"out_of_scope"}'));
     vi.stubGlobal("fetch", fetch);
