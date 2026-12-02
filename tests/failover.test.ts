@@ -146,6 +146,27 @@ describe("Bounded Gemini to OpenAI failover", () => {
       expect(answer.attempts?.[0].reason).toBe(reason);
     },
   );
+  it("recovers from a provider error frame without bypassing prompt safety feedback", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          'data: {"error":{"code":503,"message":"private provider detail"}}\n\n',
+        ),
+      )
+      .mockResolvedValueOnce(openai());
+    vi.stubGlobal("fetch", fetch);
+    const result = await request();
+    expect(result.provider).toBe("openai");
+    expect(result.attempts?.[0].reason).toBe("unavailable");
+    fetch
+      .mockReset()
+      .mockResolvedValue(
+        new Response('data: {"promptFeedback":{"blockReason":"SAFETY"}}\n\n'),
+      );
+    await expect(request()).rejects.toThrow("blocked");
+    expect(fetch).toHaveBeenCalledOnce();
+  });
   it("discards partial Gemini deltas before switching to the backup", async () => {
     const first = new Response(
       'data: {"candidates":[{"content":{"parts":[{"text":"partial unsupported Gemini text"}]}}]}\n\n',

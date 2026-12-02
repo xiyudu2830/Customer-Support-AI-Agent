@@ -19,16 +19,20 @@ export class ProviderError extends Error {
 export async function providerResponse(response: Response): Promise<void> {
   if (response.ok && response.body) return;
   await response.body?.cancel().catch(() => {});
-  if (response.status === 429)
-    throw new ProviderError("Model rate limit reached", "rate_limit");
-  if ([400, 401, 402, 403, 404].includes(response.status))
-    throw new ProviderError(
+  throw providerErrorForStatus(response.status);
+}
+
+export function providerErrorForStatus(status: number): ProviderError {
+  if (status === 429)
+    return new ProviderError("Model rate limit reached", "rate_limit");
+  if ([400, 401, 402, 403, 404].includes(status))
+    return new ProviderError(
       "Model credentials or configuration are unavailable",
       "configuration",
     );
-  if (response.status === 408 || response.status === 504)
-    throw new ProviderError("Model request timed out", "timeout");
-  throw new ProviderError("Model service unavailable", "unavailable");
+  if (status === 408 || status === 504)
+    return new ProviderError("Model request timed out", "timeout");
+  return new ProviderError("Model service unavailable", "unavailable");
 }
 
 export async function providerIO<T>(

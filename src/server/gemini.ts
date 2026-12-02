@@ -1,6 +1,11 @@
 import type { Env } from "../shared";
 import type { Generation } from "./model";
-import { providerIO, providerResponse, ProviderError } from "./provider-errors";
+import {
+  providerIO,
+  providerResponse,
+  ProviderError,
+  providerErrorForStatus,
+} from "./provider-errors";
 
 export async function generateGemini(
   env: Env,
@@ -56,7 +61,8 @@ export async function generateGemini(
     const value = line.slice(5).trim();
     if (!value) return;
     const data = JSON.parse(value);
-    if (data.error || data.promptFeedback?.blockReason)
+    if (data.error) throw providerErrorForStatus(Number(data.error.code));
+    if (data.promptFeedback?.blockReason)
       throw new Error("Model response was blocked or interrupted");
     const candidate = data.candidates?.[0];
     if (candidate?.finishReason && candidate.finishReason !== "STOP")
