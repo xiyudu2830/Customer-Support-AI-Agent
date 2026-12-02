@@ -1,5 +1,7 @@
 # Reference video transcript
 
+Historical recording from December 1, 2026. Its narration describes the previous provider policy. The current implementation now supports bounded Gemini → OpenAI failover; use `TRANSCRIPT.md` and `FAILOVER.md` for a new recording. The original video and transcript are retained as recorded.
+
 Edited screen capture with synthesized English narration. Physical spoken input and acoustic interruption were not recorded. Use TRANSCRIPT.md and WALKTHROUGH.md for the owner screen + webcam take.
 
 ## 00:00 — 01  SUPPORT DESK

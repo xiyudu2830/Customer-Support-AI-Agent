@@ -2,6 +2,19 @@
 
 Reviewed December 1, 2026. This is an evidence record, not a claim of defect-free software. The assignment explicitly permits mocked account tools; the UI retains that boundary while the model, vector database, streaming API, and hosted persistence use real services.
 
+## Final failover review — December 2, 2026
+
+The owner requested Gemini → OpenAI automatic failover. The previous no-paid-backup policy is superseded by `FAILOVER.md`. The hosted environment now includes the OpenAI backup as a server secret, with the existing 100-attempt cap and 400-token output ceiling unchanged.
+
+- **134 tests passed, 0 skipped**, across 13 files, including the real Qdrant Cloud integration. Strict TypeScript, the production React/Worker build, and dependency audit passed with zero reported vulnerabilities.
+- A single real failover check used an invalid Gemini key only in process memory. Gemini returned a configuration failure and OpenAI `gpt-4.1-mini` completed a cited answer with **194 input / 27 output tokens**, approximately **$0.0001208** at configured rates. Production Gemini credentials were not invalidated.
+- Reviewed both adapters, shared error classification, per-attempt budget reservations, callback cancellation, partial-text isolation, caller interruption, response/citation rejection, fallback simulation boundaries, SSE progress, and session persistence.
+- Regression coverage includes key/configuration errors, quota/server/network/timeout failures, streamed service-error frames, missing/disabled backup, both-provider failure, budget exhaustion before backup, cancellation between attempts and during output, correct OpenAI prices, and final trace/metric attribution.
+- Failed-attempt usage is explicitly marked incomplete; reported completed-response tokens and costs are not presented as a full bill when the primary failed without usage.
+- Service diagnostics now name the actual answering model. Current setup and presentation documents describe automatic failover. The December 1 reference video/transcript remain historical and are labeled accordingly.
+
+No unresolved issue was found in the reviewed failover paths. This is bounded evidence, not a guarantee of defect-free software. Physical microphone transcription, audible playback, and acoustic barge-in retain the owner-device verification boundary described below.
+
 ## Deliverables 1 and 2
 
 | Requirement | Implementation and evidence | Status |

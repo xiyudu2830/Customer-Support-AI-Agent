@@ -104,12 +104,15 @@ To use learned embeddings later, replace `embed()` in both indexing and querying
 
 ## Live model configuration
 
-The hosted demo prioritizes `gemini-3.5-flash-lite`. It uses a native streaming Gemini adapter with completion and citation checks. Configure a Google API project with free-tier eligibility to use the zero-cost estimates shown below. Free-tier quotas still apply; a quota failure produces a handoff and never silently switches to paid OpenAI generation. The same 100-attempt lifetime cap is shared across providers.
+The hosted app prioritizes `gemini-3.5-flash-lite` and automatically tries OpenAI `gpt-4.1-mini` once when Gemini has a key/configuration, quota, network, timeout, or service failure. Both keys must be configured server-side. Set `OPENAI_FALLBACK_ENABLED=false` to disable paid backup calls. Each actual provider attempt uses the same persistent 100-attempt cap, and each output remains capped at 400 tokens. Deliberate failure simulations, user interruption, safety rejection, and citation verification failures do not trigger paid failover. See [docs/FAILOVER.md](docs/FAILOVER.md).
 
 ```dotenv
 AI_PROVIDER=gemini
 GEMINI_API_KEY=your-key-here
 GEMINI_MODEL=gemini-3.5-flash-lite
+OPENAI_API_KEY=your-openai-backup-key
+OPENAI_FALLBACK_ENABLED=true
+OPENAI_MODEL=gpt-4.1-mini
 GEMINI_INPUT_COST_PER_MILLION=0
 GEMINI_OUTPUT_COST_PER_MILLION=0
 MODEL_MAX_OUTPUT_TOKENS=400
@@ -118,7 +121,7 @@ MAX_MODEL_CALLS=100
 
 The zero prices are configured free-tier estimates, not proof of the Google project's billing tier. Set the actual rates if using a paid project. See [Google's pricing and quota terms](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite).
 
-Set these **server-side** variables locally in `.env` or in your deployment environment:
+For an explicit OpenAI-only primary, set these **server-side** variables locally in `.env` or in your deployment environment:
 
 ```dotenv
 OPENAI_API_KEY=your-key-here
@@ -132,6 +135,8 @@ OUTPUT_COST_PER_MILLION=1.60
 ```
 
 These are placeholders, and the project does not include a key. Prices are configurable illustrative defaults; update them to the chosen model's actual prices. The provider uses streamed Chat Completions with usage reporting. When usage is missing, counts are labeled estimated. Demo mode reports **zero** model tokens and **$0** model cost. Estimated cost excludes hosting, vector storage, and browser speech services. The system prompt and verified tool results constrain the model; all action authorization stays in application code.
+
+Failover traces identify each provider attempt and the model that actually answered. Token counts and prices use the completed provider. If a failed attempt did not report usage, the UI explicitly warns that the estimate can understate total charges. `npm run verify:failover` makes one short real OpenAI request after an invalid in-memory Gemini key; it never changes `.env` or hosted settings.
 
 ## Voice design
 

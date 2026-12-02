@@ -40,7 +40,7 @@ Keep the timeout banner visible and describe it as a deliberate simulation. An o
 - If generation finishes before you interrupt, interrupt spoken playback. That is a valid part of the implemented voice pipeline.
 - If the Service test active banner appears unexpectedly, click Return to normal.
 - Start a new conversation for a fresh simulated receipt. Reset does not delete older D1 records.
-- If Gemini is rate-limited, wait before retrying. Avoid repeated live checks and keep paid OpenAI fallback disabled.
+- If Gemini is rate-limited, the configured OpenAI backup may answer once. Show the actual answering model and provider attempts. If both fail, wait before retrying. Deliberate failure simulations still create a free handoff instead of spending backup credits.
 
 ## Final submission check
 

@@ -2,6 +2,14 @@
 
 The release is verified with strict TypeScript, behavioral tests, API tests, a production build, dependency audit, and manual browser checks. Exact results are updated before delivery.
 
+## Final failover review — December 2, 2026
+
+- Gemini remains preferred; a configured OpenAI backup is attempted once on eligible provider/key failures. Safety/citation failures, deliberate simulations, user cancellation, and shared budget exhaustion do not trigger a paid backup. See `FAILOVER.md`.
+- Final suite: **134 passed, 0 skipped**, including real Qdrant Cloud integration. Strict TypeScript, production build, and dependency audit passed; audit reported zero vulnerabilities.
+- Real failover verification passed with an intentionally invalid in-memory Gemini key and a successful `gpt-4.1-mini` response: 194 input / 27 output tokens, approximately $0.0001208 at configured rates. Local and hosted primary credentials were unchanged.
+- The OpenAI key is stored as a hosted server secret. Environment revision 5 preserves the primary Gemini preference and existing shared attempt/output limits. The saved backend release activates this revision; public deployment results are reported at handoff.
+- The December 1 reference recording is retained as a historical rehearsal aid. The current transcript and setup guide reflect the updated provider policy. Physical audio verification remains pending owner rehearsal.
+
 ## Current work — December 1, 2026
 
 - Product and code review: 98 tests passed with 0 skipped, including real Qdrant Cloud checks for all three tiers, labeled retrieval regressions, transcript boundaries, and provider stream cancellation. Production build and dependency audit passed. See `REVIEW.md` for corrected findings and the acceptance matrix.

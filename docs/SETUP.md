@@ -12,6 +12,7 @@ GEMINI_API_KEY=your-google-api-key
 GEMINI_MODEL=gemini-3.5-flash-lite
 MODEL_MAX_OUTPUT_TOKENS=400
 OPENAI_API_KEY=your-project-api-key
+OPENAI_FALLBACK_ENABLED=true
 OPENAI_MODEL=gpt-4.1-mini
 OPENAI_MAX_OUTPUT_TOKENS=400
 MAX_MODEL_CALLS=100
@@ -34,7 +35,9 @@ The seed command upserts the 12 demo chunks. It does not delete an existing coll
 
 ## Hosted configuration
 
-Set the chosen provider key (`GEMINI_API_KEY` or `OPENAI_API_KEY`) and `QDRANT_API_KEY` as server secrets. Gemini is preferred when both keys are present; set `AI_PROVIDER` explicitly for hosted deployments. The Gemini deployment does not retain an OpenAI key, so quota failures cannot consume OpenAI credits. Set the matching model, Qdrant URL, collection, timeout, and price values as runtime settings. Redeploy the existing saved Site version or publish the updated source to activate a new environment revision. Do not change `.openai/hosting.json` to store credentials.
+Set `GEMINI_API_KEY`, `OPENAI_API_KEY`, and `QDRANT_API_KEY` as server secrets. Set `AI_PROVIDER=gemini` and `OPENAI_FALLBACK_ENABLED=true` to prefer Gemini with a single OpenAI backup attempt on provider/key failures. This backup can consume OpenAI credits; both attempts count against the existing shared limit. Setting `OPENAI_FALLBACK_ENABLED=false` disables it. Set model names, Qdrant URL, collection, timeout, and per-provider prices as runtime settings. Redeploy the existing saved Site version or publish updated source to activate a new environment revision. Do not store credentials in `.openai/hosting.json`.
+
+Run `npm run verify:failover` for a bounded real-service test. It uses an invalid Gemini key only in memory, calls OpenAI once with an 80-token ceiling, verifies a citation, and prints usage without secrets. The normal `.env` and hosted Gemini key remain unchanged. This local command incurs the backup provider's actual charges; ordinary unit tests use mocks.
 
 Check `/api/health` after deployment. `mode: live` and `retrieval: qdrant` indicate that those providers are configured; successful calls must still be verified with:
 

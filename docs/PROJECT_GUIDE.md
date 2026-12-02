@@ -60,7 +60,7 @@ This is browser STT/TTS around a streaming support API. It is not a model-native
 | `src/server/agent.ts` | Ordered tools, intent rules, eligibility, retrieval threshold, action commit, and handoff |
 | `src/server/policies.ts` | Twelve complete policy chunks, normalization, feature hashing, and local retrieval |
 | `src/server/retrieval.ts` | Qdrant HTTP query, tier filtering, and secondary lexical evidence check |
-| `src/server/model.ts` and `gemini.ts` | Provider streaming, completion checks, usage accounting, and cancellation |
+| `src/server/model.ts`, `openai.ts`, `gemini.ts`, and `provider-errors.ts` | Bounded failover, provider streaming, error classification, completion checks, usage accounting, and cancellation |
 | `src/server/budget.ts` and `store.ts` | Lifetime model-attempt cap and durable session compare-and-swap |
 | `src/server/worker.ts` | Hosted entrypoint and security headers |
 | `scripts/` and `.github/workflows/` | Local runtime, seeding, real-service verification, smoke checks, and CI |
@@ -73,7 +73,7 @@ This is browser STT/TTS around a streaming support API. It is not a model-native
 | Enterprise refund handoff | The contract requires an account manager | Explain the tier rule; do not promise an automatic refund |
 | Expired or unverified sample account | A deterministic gate blocked the operation | Select the intended sample customer in Settings |
 | Low-evidence handoff | The corpus cannot reliably support the question | Ask an in-scope question or review the source corpus |
-| Model rate limit | The configured provider rejected a request | Retry later; there is no automatic paid OpenAI fallback |
+| Model rate limit | The preferred provider rejected a request | Gemini can fail over once to the configured OpenAI backup; if both fail, retry later |
 | Model budget exhausted | The persistent attempt cap was reached | The owner must deliberately change the backend limit; session reset does not reset it |
 | Connection unavailable | The session or service metadata could not be loaded | Retry connection; input stays disabled until ready |
 | Voice unavailable | Browser support, microphone access, or speech service failed | Use Chrome/Edge on HTTPS, check microphone access, and keep chat available |
@@ -91,5 +91,7 @@ npm run smoke -- https://relay-support-workspace.vercel.app gemini
 ```
 
 Keep keys server-side. Local and hosted environment settings are separate. `npm run verify:services` makes one actual model request; ordinary unit tests use provider mocks. The real Qdrant integration test needs `QDRANT_TEST_URL` and, for Cloud, `QDRANT_TEST_API_KEY`; it creates and removes only an isolated test collection.
+
+For the current Gemini → OpenAI policy, see `FAILOVER.md`. `npm run verify:failover` verifies a real backup call with an invalid primary key confined to that local request. Model attempts, including fallback, share the hosted cap; failure simulations remain free of model calls.
 
 Read `REVIEW.md` for the requirement-to-evidence mapping, `TRANSCRIPT.md` for the spoken presentation, and `WALKTHROUGH.md` for the recording sequence.

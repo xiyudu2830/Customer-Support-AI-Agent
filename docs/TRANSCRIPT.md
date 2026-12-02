@@ -62,7 +62,7 @@ This is a deliberate resilience test, clearly labeled in the banner and response
 
 [Click Return to normal. Open Prompt trace, Performance, and Tool events.]
 
-The drawer shows system instructions, supplied context, tool results, and the final guardrail outcome. It does not expose hidden chain of thought. Performance includes total latency, first-answer latency, input and output tokens, retrieval details, and a configured cost estimate. Tool receipts and handoffs do not need a model call. Gemini is preferred, with no automatic paid OpenAI fallback.
+The drawer shows system instructions, supplied context, tool results, and the final guardrail outcome. It does not expose hidden chain of thought. Performance includes total latency, first-answer latency, input and output tokens, retrieval details, and a configured cost estimate. Tool receipts and handoffs do not need a model call. Gemini is preferred, with one bounded OpenAI backup attempt for provider or key failures. Provider attempts are visible, use the same budget, and preserve all account and citation checks.
 
 ## 5:10–6:20 — Architecture and RAG choices
 
@@ -78,6 +78,6 @@ The backend buffers model prose until citation identifiers pass validation, then
 
 [Show REVIEW.md, test results, and the public URL. End on a clean Pro conversation.]
 
-The repository includes full source, an environment template, architecture trade-offs, Qdrant seeding, automated tests, and CI. The review run passed ninety-eight tests, including real Qdrant integration. The production build and dependency audit passed. The review also fixed stale fallback traces, inconsistent customer labels, misleading simulation states, and a short-echo interruption case.
+The repository includes full source, an environment template, architecture trade-offs, Qdrant seeding, automated tests, and CI. The latest review passed one hundred thirty-four tests, including real Qdrant integration and bounded provider failover. The production build and dependency audit passed. A short real-service test also verified that OpenAI takes over after a Gemini key error. The review fixed stale fallback traces, inconsistent customer labels, misleading simulation states, and a short-echo interruption case.
 
 The public link lets reviewers try the workflow directly. Intentional production boundaries are real authentication, tenant authorization, retention controls, semantic claim verification, and external payment or helpdesk execution. Those are outside the mock-tool assessment. This walkthrough demonstrates the working support flow and makes those boundaries explicit.
