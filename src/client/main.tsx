@@ -128,6 +128,7 @@ function App() {
     [policies, setPolicies] = useState<Omit<Citation, "score">[]>([]),
     [query, setQuery] = useState(""),
     [profile, setProfile] = useState("pro"),
+    [resetting, setResetting] = useState(false),
     [copied, setCopied] = useState(""),
     [selectedId, setSelectedId] = useState<string | null>(null),
     [mobileNav, setMobileNav] = useState(false);
@@ -135,6 +136,7 @@ function App() {
     activeTurn = useRef<string | null>(null),
     interruption = useRef<Promise<void>>(Promise.resolve()),
     generation = useRef(0),
+    resettingRef = useRef(false),
     bottom = useRef<HTMLDivElement>(null),
     textarea = useRef<HTMLTextAreaElement>(null),
     sendRef = useRef<(text: string, mode?: "chat" | "voice") => Promise<void>>(
@@ -178,6 +180,7 @@ function App() {
         fetch("/api/policies").then(checkJSON),
       ]);
       setSession(s);
+      setProfile(s.profile.id.replace("cus_demo_", ""));
       setMessages(s.messages);
       setHealth(h);
       setPolicies(p.policies);
@@ -209,26 +212,42 @@ function App() {
     return () => window.removeEventListener("keydown", fn);
   }, []);
   async function reset(key = profile) {
+    if (resettingRef.current) return;
+    resettingRef.current = true;
+    setResetting(true);
     if (busy) stop();
-    voice.silence();
+    voice.stop();
     setError("");
     try {
+      const pendingInterruption = interruption.current;
+      try {
+        await pendingInterruption;
+      } finally {
+        if (interruption.current === pendingInterruption)
+          interruption.current = Promise.resolve();
+      }
       const s = await fetch("/api/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ profile: key }),
       }).then(checkJSON);
       setSession(s);
+      setProfile(s.profile.id.replace("cus_demo_", ""));
+      setScenario("none");
       setMessages([]);
+      setInput("");
       setSelectedId(null);
       setView("playground");
     } catch (e) {
       setError(String(e));
+    } finally {
+      resettingRef.current = false;
+      setResetting(false);
     }
   }
   async function send(text: string, mode: "chat" | "voice" = "chat") {
     const content = text.trim();
-    if (!content || !session) return;
+    if (!content || !session || resettingRef.current) return;
     if (controller.current) {
       stop();
     }
@@ -356,6 +375,13 @@ function App() {
   const completed =
     latest?.steps?.filter((s) => s.status === "done").length || 0;
   const metric = selected?.metrics;
+  const customer = session?.profile;
+  const initials =
+    customer?.name
+      .split(" ")
+      .map((name) => name[0])
+      .join("")
+      .slice(0, 2) || "…";
   const nav = [
     { id: "playground" as View, label: "Playground", icon: MessageSquare },
     { id: "knowledge" as View, label: "Knowledge base", icon: BookOpen },
@@ -390,9 +416,12 @@ function App() {
           </span>
         </a>
         <button className="workspace" onClick={() => setView("settings")}>
-          <span className="workspace-avatar">A</span>
+          <span className="workspace-avatar">
+            {customer?.company[0] || "R"}
+          </span>
           <span>
-            Acme workspace<small>Support operations</small>
+            {customer?.company || "Connecting workspace"}
+            <small>Customer support</small>
           </span>
           <ChevronDown size={15} />
         </button>
@@ -413,9 +442,13 @@ function App() {
             </button>
           ))}
         </nav>
-        <button className="new-session" onClick={() => void reset()}>
+        <button
+          className="new-session"
+          disabled={resetting || !session}
+          onClick={() => void reset()}
+        >
           <Plus size={17} />
-          New conversation<span>⌘ K</span>
+          {resetting ? "Starting conversation…" : "New conversation"}
         </button>
         <div className="sidebar-bottom">
           <div className="build-note">
@@ -440,9 +473,10 @@ function App() {
             Settings
           </button>
           <button className="sidebar-user" onClick={() => setView("settings")}>
-            <span className="user-avatar">AM</span>
+            <span className="user-avatar">{initials}</span>
             <span>
-              Alex Morgan<small>Demo workspace</small>
+              {customer?.name || "Connecting…"}
+              <small>Sample account</small>
             </span>
             <MoreHorizontal size={18} />
           </button>
@@ -479,7 +513,7 @@ function App() {
               <CircleHelp size={17} />
               <span>Quick guide</span>
             </button>
-            <span className="top-avatar">AM</span>
+            <span className="top-avatar">{initials}</span>
           </div>
         </header>
         <div className="page-heading">
@@ -504,9 +538,13 @@ function App() {
                     : "Explore account scenarios and test graceful recovery."}
             </p>
           </div>
-          <button className="outline-button" onClick={() => void reset()}>
+          <button
+            className="outline-button"
+            disabled={resetting || !session}
+            onClick={() => void reset()}
+          >
             <Plus size={16} />
-            New session
+            {resetting ? "Starting…" : "New conversation"}
           </button>
         </div>
         {error && (
@@ -688,7 +726,7 @@ function App() {
                           {m.role === "assistant" ? (
                             <Logo small />
                           ) : (
-                            <span>AM</span>
+                            <span>{initials}</span>
                           )}
                         </div>
                         <div className="message-body">
@@ -868,7 +906,7 @@ function App() {
                           className="send-button"
                           aria-label="Send message"
                           type="submit"
-                          disabled={!input.trim() || !session}
+                          disabled={!input.trim() || !session || resetting}
                         >
                           <Send size={17} />
                         </button>
@@ -1196,8 +1234,8 @@ function App() {
                 Customer scenario
                 <select
                   value={profile}
+                  disabled={resetting || !session}
                   onChange={(e) => {
-                    setProfile(e.target.value);
                     void reset(e.target.value);
                   }}
                 >
