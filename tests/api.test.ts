@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { api } from "../src/server/app";
 function req(path: string, body?: unknown, cookie?: string, origin?: string) {
   return new Request(`http://localhost${path}`, {
@@ -19,6 +19,41 @@ async function session() {
   };
 }
 describe("Session and streaming API", () => {
+  it("streams backup progress and persists the cited OpenAI reply in the same session", async () => {
+    const s = await session();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(
+        new Response(
+          'data: {"choices":[{"delta":{"content":"Pro refunds allow 14 days. [refund-pro]"}}],"usage":{"prompt_tokens":100,"completion_tokens":12}}\n\ndata: [DONE]\n\n',
+        ),
+      );
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const response = await api(
+        req("/api/chat", { message: "What is my refund policy?" }, s.cookie),
+        {
+          AI_PROVIDER: "gemini",
+          GEMINI_API_KEY: "test",
+          OPENAI_API_KEY: "test",
+        },
+      );
+      const stream = await response.text();
+      expect(stream).toContain('"id":"provider_fallback"');
+      expect(stream).toContain('"provider":"openai"');
+      expect(stream).toContain("event: done");
+      const restored = await (
+        await api(req("/api/session", undefined, s.cookie), {})
+      ).json();
+      expect(restored.messages.at(-1).metrics.provider).toBe("openai");
+      expect(restored.messages.at(-1).content).toContain("[refund-pro]");
+      expect(restored.busyUntil).toBe(0);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }, 10000);
   it("sets an HttpOnly session cookie and restores server history", async () => {
     const s = await session();
     expect(s.cookie).toContain("relay_session");
