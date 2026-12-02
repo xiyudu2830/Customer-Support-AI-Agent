@@ -248,9 +248,10 @@ export async function runAgent(
         () => retrieve(effectiveQuery, session.profile.tier, env, signal),
         "Search tier-filtered policy vectors",
       );
-      sources = result.sources;
+      // Candidates below the evidence threshold must not become prompt context or citation chips.
+      sources = result.sources.filter((source) => source.score >= THRESHOLD);
       retrievalProvider = result.provider;
-      confidence = sources[0]?.score || 0;
+      confidence = result.sources[0]?.score || 0;
       if (greeting || memoryQuestion) confidence = 1;
       const passes = confidence >= THRESHOLD;
       await step(

@@ -71,6 +71,7 @@ describe("Labeled retrieval regression set", () => {
       true,
     );
     expect(answer.action?.type).toBe("handoff");
+    expect(answer.citations).toEqual([]);
     expect(provider).not.toHaveBeenCalled();
   });
 });
