@@ -11,6 +11,36 @@ function stream(parts: unknown[]) {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("Live provider adapter", () => {
+  it("cancels an upstream stream immediately when a provider frame is rejected", async () => {
+    const cancel = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  'data: {"error":{"message":"rejected"}}\n\n',
+                ),
+              );
+            },
+            cancel,
+          }),
+        ),
+      ),
+    );
+    await expect(
+      generate(
+        { OPENAI_API_KEY: "test" },
+        "Question",
+        [],
+        new AbortController().signal,
+        () => {},
+      ),
+    ).rejects.toThrow("Model stream failed");
+    expect(cancel).toHaveBeenCalledOnce();
+  });
   it("fails closed when the provider connection ends without completion", async () => {
     vi.stubGlobal(
       "fetch",

@@ -118,6 +118,7 @@ export async function generate(
     if (!completed || truncated)
       throw new Error("Model response was interrupted before completion");
   } finally {
+    await reader.cancel().catch(() => {});
     reader.releaseLock();
   }
   if (!text.trim()) throw new Error("Empty model response");

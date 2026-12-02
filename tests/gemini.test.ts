@@ -11,6 +11,36 @@ function stream(parts: unknown[]) {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("Gemini provider", () => {
+  it("cancels rejected output instead of leaving generation running upstream", async () => {
+    const cancel = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  'data: {"candidates":[{"finishReason":"SAFETY"}]}\n\n',
+                ),
+              );
+            },
+            cancel,
+          }),
+        ),
+      ),
+    );
+    await expect(
+      generate(
+        { GEMINI_API_KEY: "test" },
+        "Question",
+        [],
+        new AbortController().signal,
+        () => {},
+      ),
+    ).rejects.toThrow("before completion");
+    expect(cancel).toHaveBeenCalledOnce();
+  });
   it("prefers Gemini when both keys are present and permits an explicit OpenAI selection", () => {
     expect(
       modelProvider({ OPENAI_API_KEY: "test", GEMINI_API_KEY: "test" }).id,
@@ -27,32 +57,30 @@ describe("Gemini provider", () => {
     ).toBe(false);
   });
   it("streams text, filters thought parts, records all output usage, and keeps the key out of the URL", async () => {
-    const mock = vi
-      .fn()
-      .mockResolvedValue(
-        stream([
-          {
-            candidates: [
-              {
-                content: {
-                  parts: [
-                    { text: "private reasoning", thought: true },
-                    {
-                      text: "Pro refunds require a payment within 14 days. [refund-pro]",
-                    },
-                  ],
-                },
-                finishReason: "STOP",
+    const mock = vi.fn().mockResolvedValue(
+      stream([
+        {
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { text: "private reasoning", thought: true },
+                  {
+                    text: "Pro refunds require a payment within 14 days. [refund-pro]",
+                  },
+                ],
               },
-            ],
-            usageMetadata: {
-              promptTokenCount: 120,
-              candidatesTokenCount: 20,
-              thoughtsTokenCount: 5,
+              finishReason: "STOP",
             },
+          ],
+          usageMetadata: {
+            promptTokenCount: 120,
+            candidatesTokenCount: 20,
+            thoughtsTokenCount: 5,
           },
-        ]),
-      );
+        },
+      ]),
+    );
     vi.stubGlobal("fetch", mock);
     const answer = await generate(
       { GEMINI_API_KEY: "test-gemini" },
@@ -80,20 +108,18 @@ describe("Gemini provider", () => {
     async (finishReason) => {
       vi.stubGlobal(
         "fetch",
-        vi
-          .fn()
-          .mockResolvedValue(
-            stream([
-              {
-                candidates: [
-                  {
-                    content: { parts: [{ text: "Partial answer" }] },
-                    finishReason,
-                  },
-                ],
-              },
-            ]),
-          ),
+        vi.fn().mockResolvedValue(
+          stream([
+            {
+              candidates: [
+                {
+                  content: { parts: [{ text: "Partial answer" }] },
+                  finishReason,
+                },
+              ],
+            },
+          ]),
+        ),
       );
       await expect(
         generate(
@@ -149,30 +175,28 @@ describe("Gemini provider", () => {
   it("verifies Gemini policy citations and reports configured free-tier cost", async () => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          stream([
-            {
-              candidates: [
-                {
-                  content: {
-                    parts: [
-                      {
-                        text: "Pro refunds have a 14-day window. [refund-pro]",
-                      },
-                    ],
-                  },
-                  finishReason: "STOP",
+      vi.fn().mockResolvedValue(
+        stream([
+          {
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: "Pro refunds have a 14-day window. [refund-pro]",
+                    },
+                  ],
                 },
-              ],
-              usageMetadata: {
-                promptTokenCount: 200,
-                candidatesTokenCount: 30,
+                finishReason: "STOP",
               },
+            ],
+            usageMetadata: {
+              promptTokenCount: 200,
+              candidatesTokenCount: 30,
             },
-          ]),
-        ),
+          },
+        ]),
+      ),
     );
     const answer = await runAgent(
       await newSession({}),

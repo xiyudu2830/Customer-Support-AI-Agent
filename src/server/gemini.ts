@@ -85,6 +85,7 @@ export async function generateGemini(
     if (!completed || !text.trim())
       throw new Error("Model response was interrupted before completion");
   } finally {
+    await reader.cancel().catch(() => {});
     reader.releaseLock();
   }
   return {
