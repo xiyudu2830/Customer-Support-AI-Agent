@@ -54,7 +54,7 @@ describe("Gemini provider", () => {
     ).toBe("openai");
     expect(
       modelProvider({ AI_PROVIDER: "gemini", OPENAI_API_KEY: "test" }).enabled,
-    ).toBe(false);
+    ).toBe(true);
   });
   it("streams text, filters thought parts, records all output usage, and keeps the key out of the URL", async () => {
     const mock = vi.fn().mockResolvedValue(
@@ -153,7 +153,7 @@ describe("Gemini provider", () => {
       ),
     ).rejects.toThrow("before completion");
   });
-  it("uses a handoff on quota failure without automatically spending OpenAI credits", async () => {
+  it("uses a handoff if both Gemini and its OpenAI backup reject requests", async () => {
     const mock = vi.fn().mockResolvedValue(new Response(null, { status: 429 }));
     vi.stubGlobal("fetch", mock);
     const answer = await runAgent(
@@ -167,10 +167,11 @@ describe("Gemini provider", () => {
       true,
     );
     expect(answer.escalated).toBe(true);
-    expect(mock).toHaveBeenCalledTimes(1);
+    expect(mock).toHaveBeenCalledTimes(2);
     expect(mock.mock.calls[0][0]).toContain(
       "generativelanguage.googleapis.com",
     );
+    expect(mock.mock.calls[1][0]).toContain("api.openai.com");
   });
   it("verifies Gemini policy citations and reports configured free-tier cost", async () => {
     vi.stubGlobal(

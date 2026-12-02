@@ -1,5 +1,6 @@
 import type { Env } from "../shared";
 import type { Generation } from "./model";
+import { providerIO, providerResponse, ProviderError } from "./provider-errors";
 
 export async function generateGemini(
   env: Env,
@@ -19,29 +20,31 @@ export async function generateGemini(
     parts: [{ text: m.content }],
   }));
   while (contents[0]?.role === "model") contents.shift();
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": env.GEMINI_API_KEY!,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents,
-        generationConfig: { temperature: 0.1, maxOutputTokens: maxTokens },
-      }),
-      signal: AbortSignal.any([
-        signal,
-        AbortSignal.timeout(Number(env.OPENAI_TIMEOUT_MS) || 15000),
-      ]),
-    },
+  const response = await providerIO(
+    () =>
+      fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY!,
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents,
+            generationConfig: { temperature: 0.1, maxOutputTokens: maxTokens },
+          }),
+          signal: AbortSignal.any([
+            signal,
+            AbortSignal.timeout(Number(env.OPENAI_TIMEOUT_MS) || 15000),
+          ]),
+        },
+      ),
+    signal,
   );
-  if (response.status === 429) throw new Error("Model rate limit reached");
-  if (!response.ok || !response.body)
-    throw new Error("Model service unavailable");
-  const reader = response.body.getReader(),
+  await providerResponse(response);
+  const reader = response.body!.getReader(),
     decoder = new TextDecoder();
   let buffer = "",
     text = "",
@@ -73,7 +76,7 @@ export async function generateGemini(
   }
   try {
     while (true) {
-      const chunk = await reader.read();
+      const chunk = await providerIO(() => reader.read(), signal);
       if (chunk.done) break;
       buffer += decoder.decode(chunk.value, { stream: true });
       const lines = buffer.split("\n");
@@ -83,7 +86,10 @@ export async function generateGemini(
     buffer += decoder.decode();
     if (buffer.trim()) parse(buffer);
     if (!completed || !text.trim())
-      throw new Error("Model response was interrupted before completion");
+      throw new ProviderError(
+        "Model response was interrupted before completion",
+        "incomplete_stream",
+      );
   } finally {
     await reader.cancel().catch(() => {});
     reader.releaseLock();

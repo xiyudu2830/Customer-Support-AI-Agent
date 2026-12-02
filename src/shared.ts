@@ -42,6 +42,15 @@ export interface Metrics {
   confidence: number;
   retrieval: string;
   traceId: string;
+  provider?: "gemini" | "openai";
+  providerAttempts?: ProviderAttempt[];
+  usageIncomplete?: boolean;
+}
+export interface ProviderAttempt {
+  provider: "gemini" | "openai";
+  model: string;
+  status: "completed" | "failed" | "skipped";
+  reason?: string;
 }
 export interface Trace {
   system: string;
@@ -49,6 +58,7 @@ export interface Trace {
   historyTurns: number;
   verification: string;
   tools: string[];
+  providerAttempts?: ProviderAttempt[];
 }
 export interface Action {
   id: string;
@@ -89,6 +99,7 @@ export interface Env {
   GEMINI_OUTPUT_COST_PER_MILLION?: string;
   MODEL_MAX_OUTPUT_TOKENS?: string;
   OPENAI_API_KEY?: string;
+  OPENAI_FALLBACK_ENABLED?: string;
   OPENAI_MODEL?: string;
   OPENAI_TIMEOUT_MS?: string;
   OPENAI_MAX_OUTPUT_TOKENS?: string;
