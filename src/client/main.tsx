@@ -67,16 +67,16 @@ type Health = {
 };
 const starters = [
   {
+    icon: Sparkles,
+    title: "What can Relay help with?",
+    text: "What can you do for me?",
+    tag: "Discover support options",
+  },
+  {
     icon: CreditIcon,
     title: "Check refund eligibility",
     text: "Am I eligible for a refund on my plan?",
     tag: "Billing & refunds",
-  },
-  {
-    icon: Layers3,
-    title: "Understand my plan",
-    text: "What does my subscription plan include?",
-    tag: "Plans & account",
   },
   {
     icon: Terminal,
@@ -792,9 +792,9 @@ function App() {
                       let’s sort it out.
                     </h2>
                     <p>
-                      From a quick question to the next step.
+                      Describe what's happening in your own words.
                       <br />
-                      I’m here to help you move forward.
+                      I'll help you find the next step.
                     </p>
                     <div className="starter-list">
                       {starters.map((s) => (
