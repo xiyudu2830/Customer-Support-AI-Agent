@@ -9,7 +9,7 @@ Reviewed December 1, 2026. This is an evidence record, not a claim of defect-fre
 | Full source repository | React client, Fetch API backend, Node adapters, migrations, scripts, tests, CI, hosting configuration | Implemented; latest owner GitHub push must include the review commits |
 | Environment template | `.env.example` covers providers, vector store, limits, pricing, and frontend origins; actual `.env` is ignored | Verified in tracked source scan |
 | Architecture and trade-offs | README diagram, chunking rationale, `DECISIONS.md`, and `PROJECT_GUIDE.md` | Documented |
-| Public working URL | https://relay-support-workspace.vercel.app; same-origin API proxy to the Worker | Existing public deployment verified; updated release requires the owner push and rollout verification |
+| Public working URL | https://relay-support-workspace.vercel.app; same-origin API proxy to the Worker | Updated public release verified against the production asset and complete smoke flow |
 | Streaming chat and live tool status | POST SSE events for steps, sources, answer deltas, traces, actions, metrics, and completion | Automated API tests and public smoke coverage |
 | Voice toggle, waveform, transcript | Browser STT/TTS, actual microphone analyser, interim transcript, shared session | Implemented; physical microphone and acoustic interruption require device rehearsal |
 | Interruption and state continuity | Turn-specific server acknowledgement, bounded busy retries, stale-revision protection, persistent receipts | Automated API/transport/transcript tests; public HTTP smoke |
@@ -34,6 +34,7 @@ Reviewed all application modules under `src/client` and `src/server`, shared eve
 | Detailed server steps produced a mismatched five-stage progress counter | Derive a consistent five-stage workflow; stop running indicators after interruption | Four workflow lifecycle tests |
 | Short partial speaker echo could interrupt TTS before echo detection | Delay interruption on matching short interim words without discarding a divergent new question | Two added transcript regressions |
 | Hash collision grounded an unrelated quantum-physics question in billing | Require normalized lexical overlap in both retrieval adapters | Twelve labeled questions, high-score collision mock, no-model-call handoff regression, and real Qdrant checks |
+| Low-score candidates could appear as citations despite abstention | Exclude candidates below the grounding threshold from prompt context and citation chips | No-model-call collision regression; full 98-test suite rerun |
 | Rejected model frames could leave an upstream body unconsumed | Cancel reader before releasing it | Gemini/OpenAI stream-cancellation regressions |
 | Streaming scroll could move the whole page and pull readers from earlier messages | Scroll only the conversation container and respect reader position | Browser-derived correction and strict compilation |
 | Modal keyboard focus could leave the active dialog | Contain Tab navigation and restore focus on close | Strict compilation; device keyboard rehearsal remains recommended |
@@ -47,6 +48,10 @@ Reviewed all application modules under `src/client` and `src/server`, shared eve
 - The tracked-source scan found no `.env`, no matching API-key patterns, and no Chinese text in application/test/documentation files. This is a bounded scan, not a general secret-detection guarantee.
 - Native browser review confirmed Enterprise identity consistency after switching, reload, and new conversation; visible failure simulation; one-click normal-mode recovery; and the corrected fallback trace.
 - No actual OpenAI requests were made for this review. Provider tests use mocks. Real deployment smoke checks use Gemini only.
+- The owner pushed review release `32dd11a`; [GitHub CI passed](https://github.com/xiyudu2830/Customer-Support-AI-Agent/actions/runs/46790242697). Its anonymous public frontend returned the exact reviewed production HTML and asset filename.
+- The public proxy smoke passed grounding, simulated refund, voice-mode receipt recall, idempotency, out-of-scope handoff, D1 restoration, and HTTP stream interruption/continuation. Completed responses reported 1,401 input and 83 output tokens at the configured $0 Gemini estimate. This estimate does not establish the provider billing tier.
+- Additional public checks passed the quantum-physics collision case and all three failure scenarios with zero model input tokens. Simulated failures carried their scenario label and a final fallback trace.
+- The reference take successfully initialized the production microphone and displayed the analyser waveform. The owner did not provide spoken input during this take, so live transcription, audible playback, and acoustic barge-in remain unverified on that device. They are explicitly marked pending in the reference video.
 
 ## Intentional boundaries and outstanding manual evidence
 
@@ -54,4 +59,4 @@ The action tools, identities, and handoff tickets are simulations. They do not a
 
 Feature hashing is lexical, and the term guard can reject valid paraphrases. The small regression set is not a broad retrieval benchmark. Citation membership does not prove claim entailment. Browser recognition and acoustic interruption must be verified on the actual recording device; HTTP and transcript tests do not substitute for that scene.
 
-The final submission needs the owner-pushed release, a verified public frontend rollout, and a 5–8-minute screen + owner-webcam Loom recording. See `WALKTHROUGH.md` and `TRANSCRIPT.md` for the exact recording sequence and narration. A reference recording must be identified as a reference, not misrepresented as the completed owner Loom.
+The final submission needs the last follow-up source/documentation push and a 5–8-minute screen + owner-webcam Loom recording with the physical voice scene. The reviewed frontend rollout is verified. See `WALKTHROUGH.md` and `TRANSCRIPT.md` for the recording sequence; `REFERENCE_TRANSCRIPT.md` matches the edited reference video's synthesized narration. The reference is not the completed owner Loom.
