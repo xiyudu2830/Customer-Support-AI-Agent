@@ -6,6 +6,7 @@ import {
   type Generation,
 } from "./model";
 import { modelProvider, providerConfig } from "./provider";
+import { verifyCitations } from "./citations";
 import {
   conversationRoute,
   pendingActionFor,
@@ -590,16 +591,7 @@ export async function runAgent(
           tools.push(fallbackStep.id);
           emit({ type: "step", data: { ...fallbackStep } });
         }
-        const cited = [
-          ...generation.text.matchAll(/\[([a-z][a-z0-9-]+)\]/g),
-        ].map((m) => m[1]);
-        if (
-          cited.some((id) => !sources.some((s) => s.id === id)) ||
-          (!cited.length && sources.length && !action)
-        )
-          throw new Error(
-            "The generated answer did not pass citation verification.",
-          );
+        verifyCitations(generation.text, sources);
         for (const piece of generation.text.match(
           /.{1,24}(?:\s|$)|.{1,24}/gs,
         ) || []) {

@@ -104,6 +104,29 @@ describe("Failover grounding and observability", () => {
       answer.steps?.find((s) => s.id === "provider_fallback")?.status,
     ).toBe("error");
   });
+  it("rejects a fabricated ID hidden in a combined backup citation", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(null, { status: 429 }))
+        .mockResolvedValueOnce(
+          backup(
+            "Pro refunds allow 14 days [refund-pro, invented-policy]. Check eligibility [refund-pro].",
+          ),
+        ),
+    );
+    const { answer, events } = await run();
+    expect(answer.escalated).toBe(true);
+    expect(answer.content).not.toContain("Pro refunds allow");
+    expect(
+      events
+        .filter((e) => e.type === "delta")
+        .some(
+          (e) => e.type === "delta" && e.data.text.includes("invented-policy"),
+        ),
+    ).toBe(false);
+  });
   it.each(["timeout", "rate_limit", "tool_failure"] as const)(
     "does not spend backup credits for the deliberate %s simulation",
     async (scenario) => {
