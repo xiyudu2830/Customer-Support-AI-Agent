@@ -12,10 +12,14 @@ The observed `What can you do for me?` handoff was a routing defect, not a lack 
 - Follow-ups retain the immediate topic; bare confirmations cannot revive a stale or interrupted request. Public recovery guidance remains available to unverified fixtures, while private details and mutations retain gates. Informational Enterprise refund/deletion questions no longer create unsolicited tickets.
 - The live conversation check passed discovery, self-explanation, an API clarification → 401 answer, team invitation → 72-hour follow-up, and an unfamiliar sign-in description. Completed calls reported 4,799 input / 484 output tokens at the configured $0 Gemini estimate; this does not establish the provider billing tier.
 - The first live interpretation test exposed website sign-in being confused with API authentication. The routing instructions were corrected, and the complete real-service conversation check passed afterward. Model interpretation remains evaluated behavior, not a guarantee for every paraphrase.
+- The public conversation check also passed through Vercel with 4,859 input / 490 output tokens and the configured $0 Gemini estimate. The frontend served the reviewed `index-C0vU-vif.js` asset, and [the conversation release CI passed](https://github.com/xiyudu2830/Customer-Support-AI-Agent/actions/runs/46941909806).
+- The separate public refund smoke exposed an invented `[profile]` citation and missing payment/usage facts in the model context. The guard correctly rejected the prose. The fix supplies the actual contract-tool result as `accountChecks`, uses those same facts for authorization, and explicitly restricts citation labels to policy IDs. One real corrected refund answer passed with 763 input / 144 output tokens and used the already-known five-day payment age and twelve calls instead of asking again. The follow-up backend deployment and public recheck are reported at handoff.
 - Combined citations such as `[team-members, workspace-roles]` now validate every ID. A fabricated ID inside a combined citation is rejected before answer deltas; code subscripts and Markdown link labels are excluded from citation parsing.
 - Final regression suite: **199 passed, 0 skipped**, across 16 files, including an isolated real Qdrant Cloud collection. Strict TypeScript and the production build passed. Public rollout and CI results are reported in the delivery message.
 
 The December 1 reference recording is historical. The current walkthrough/transcript describe the broader conversation behavior. Physical voice and acoustic interruption still require the recording-device rehearsal described below.
+
+This round's native UI inspection could not complete because Chrome control timed out. Public API behavior, exact production asset identity, compilation, and CI are verified independently; no new full visual or physical-audio pass is claimed.
 
 ## Final failover review — December 2, 2026
 
