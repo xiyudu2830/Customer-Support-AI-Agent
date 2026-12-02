@@ -144,6 +144,7 @@ function App() {
     resettingRef = useRef(false),
     conversationScroll = useRef<HTMLDivElement>(null),
     followConversation = useRef(true),
+    modal = useRef<HTMLElement>(null),
     textarea = useRef<HTMLTextAreaElement>(null),
     sendRef = useRef<(text: string, mode?: "chat" | "voice") => Promise<void>>(
       async () => {},
@@ -236,6 +237,46 @@ function App() {
     window.addEventListener("keydown", fn);
     return () => window.removeEventListener("keydown", fn);
   }, []);
+  useEffect(() => {
+    if (!guide && !policy) return;
+    const dialog = modal.current;
+    if (!dialog) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const focusable = () =>
+      Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex='0']",
+        ),
+      );
+    focusable()[0]?.focus({ preventScroll: true });
+    const containFocus = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const elements = focusable(),
+        first = elements[0],
+        last = elements.at(-1);
+      if (!first || !last) return;
+      if (
+        event.shiftKey &&
+        (document.activeElement === first ||
+          !dialog.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last ||
+          !dialog.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    dialog.addEventListener("keydown", containFocus);
+    return () => {
+      dialog.removeEventListener("keydown", containFocus);
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [guide, policy]);
   async function reset(key = profile) {
     if (resettingRef.current) return;
     resettingRef.current = true;
@@ -1573,6 +1614,7 @@ function App() {
           }}
         >
           <section
+            ref={modal}
             className="modal"
             role="dialog"
             aria-modal="true"
