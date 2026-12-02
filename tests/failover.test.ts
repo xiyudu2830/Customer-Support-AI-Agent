@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { generate } from "../src/server/model";
+import { providerConfig, modelProvider } from "../src/server/provider";
 import type { Env, D1Database } from "../src/shared";
 
 const settings: Env = {
@@ -27,6 +28,24 @@ function request(
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("Bounded Gemini to OpenAI failover", () => {
+  it("validates prices and treats a whitespace-padded disable flag consistently", () => {
+    expect(
+      providerConfig(
+        { INPUT_COST_PER_MILLION: "NaN", OUTPUT_COST_PER_MILLION: "-2" },
+        "openai",
+      ),
+    ).toMatchObject({ inputRate: 0.4, outputRate: 1.6 });
+    expect(
+      providerConfig(
+        { INPUT_COST_PER_MILLION: "0", OUTPUT_COST_PER_MILLION: "0" },
+        "openai",
+      ),
+    ).toMatchObject({ inputRate: 0, outputRate: 0 });
+    expect(
+      modelProvider({ ...settings, OPENAI_FALLBACK_ENABLED: " FALSE " })
+        .fallbackEnabled,
+    ).toBe(false);
+  });
   it("uses Gemini alone while it is healthy", async () => {
     const fetch = vi.fn().mockResolvedValue(gemini());
     vi.stubGlobal("fetch", fetch);

@@ -22,7 +22,7 @@ export async function generateOpenAI(
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+          Authorization: `Bearer ${env.OPENAI_API_KEY!.trim()}`,
         },
         body: JSON.stringify({
           model,
