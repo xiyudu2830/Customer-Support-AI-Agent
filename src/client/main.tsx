@@ -117,6 +117,9 @@ function Logo({ small = false }: { small?: boolean }) {
 function App() {
   const [session, setSession] = useState<Session | null>(null),
     [health, setHealth] = useState<Health | null>(null),
+    [connection, setConnection] = useState<"connecting" | "ready" | "failed">(
+      "connecting",
+    ),
     [messages, setMessages] = useState<Message[]>([]),
     [input, setInput] = useState(""),
     [busy, setBusy] = useState(false),
@@ -180,6 +183,8 @@ function App() {
   }, []);
   const voice = useVoice((text) => void sendRef.current(text, "voice"), stop);
   async function load() {
+    setConnection("connecting");
+    setError("");
     try {
       const [s, h, p] = await Promise.all([
         fetch(`/api/session?fresh=${crypto.randomUUID()}`, {
@@ -195,8 +200,14 @@ function App() {
       setMessages(s.messages);
       setHealth(h);
       setPolicies(p.policies);
+      setConnection("ready");
     } catch (e) {
-      setError(String(e));
+      setConnection("failed");
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Could not connect to the support service.",
+      );
     }
   }
   useEffect(() => {
@@ -258,7 +269,8 @@ function App() {
   }
   async function send(text: string, mode: "chat" | "voice" = "chat") {
     const content = text.trim();
-    if (!content || !session || resettingRef.current) return;
+    if (!content || !session || resettingRef.current || connection !== "ready")
+      return;
     if (controller.current) {
       stop();
     }
@@ -518,7 +530,13 @@ function App() {
           <div className="top-actions">
             <span className="environment">
               <span />
-              {health?.mode === "live" ? "Live model" : "Demo environment"}
+              {connection === "connecting"
+                ? "Connecting"
+                : connection === "failed"
+                  ? "Connection unavailable"
+                  : health?.mode === "live"
+                    ? "Live AI"
+                    : "Policy mode"}
             </span>
             <button className="help-button" onClick={() => setGuide(true)}>
               <CircleHelp size={17} />
@@ -558,10 +576,18 @@ function App() {
             {resetting ? "Starting…" : "New conversation"}
           </button>
         </div>
-        {error && (
+        {(error || connection === "failed") && (
           <div className="error-banner" role="alert">
             <TriangleAlert size={17} />
-            <span>{error}</span>
+            <span>
+              {error ||
+                "Could not connect to support. Retry to restore your conversation."}
+            </span>
+            {connection === "failed" && (
+              <button className="retry-connection" onClick={() => void load()}>
+                Retry connection
+              </button>
+            )}
             <button onClick={() => setError("")} aria-label="Dismiss error">
               <X size={16} />
             </button>
@@ -592,7 +618,15 @@ function App() {
                     <strong>Relay assistant</strong>
                     <span>
                       <i />
-                      {busy ? "Working on your request" : "Ready to help"}
+                      {connection !== "ready"
+                        ? connection === "failed"
+                          ? "Support connection unavailable"
+                          : "Connecting to support"
+                        : resetting
+                          ? "Starting a conversation"
+                          : busy
+                            ? "Working on your request"
+                            : "Ready to help"}
                     </span>
                   </div>
                 </div>
@@ -603,6 +637,7 @@ function App() {
                 >
                   <button
                     className={!voice.active ? "selected" : ""}
+                    aria-pressed={!voice.active}
                     onClick={() => voice.stop()}
                   >
                     <MessageSquare size={15} />
@@ -610,6 +645,8 @@ function App() {
                   </button>
                   <button
                     className={voice.active ? "selected" : ""}
+                    aria-pressed={voice.active}
+                    disabled={connection !== "ready" || resetting}
                     onClick={() =>
                       voice.active ? voice.stop() : void voice.start()
                     }
@@ -710,7 +747,9 @@ function App() {
                           key={s.title}
                           className="starter"
                           onClick={() => void send(s.text)}
-                          disabled={!session}
+                          disabled={
+                            !session || resetting || connection !== "ready"
+                          }
                         >
                           <span className="starter-icon">
                             <s.icon size={20} />
@@ -919,6 +958,7 @@ function App() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     rows={2}
+                    disabled={connection !== "ready" || resetting}
                     maxLength={4000}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) {
@@ -940,6 +980,7 @@ function App() {
                         aria-label={
                           voice.active ? "End voice mode" : "Start voice mode"
                         }
+                        disabled={connection !== "ready" || resetting}
                         onClick={() =>
                           voice.active ? voice.stop() : void voice.start()
                         }
@@ -960,7 +1001,12 @@ function App() {
                           className="send-button"
                           aria-label="Send message"
                           type="submit"
-                          disabled={!input.trim() || !session || resetting}
+                          disabled={
+                            !input.trim() ||
+                            !session ||
+                            resetting ||
+                            connection !== "ready"
+                          }
                         >
                           <Send size={17} />
                         </button>
@@ -1358,7 +1404,11 @@ function App() {
             ) : (
               <>
                 <span className="status-dot" />
-                {health ? "Workspace ready" : "Connecting"}
+                {connection === "ready"
+                  ? "Workspace ready"
+                  : connection === "failed"
+                    ? "Connection unavailable"
+                    : "Connecting"}
               </>
             )}
             {metric && (

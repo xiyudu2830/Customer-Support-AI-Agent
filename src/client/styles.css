@@ -55,6 +55,13 @@
   color: #735322;
   font-size: 13px;
 }
+.error-banner .retry-connection {
+  padding: 7px 12px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  white-space: nowrap;
+  margin-left: auto;
+}
 .action-receipt {
   margin-top: 16px;
   padding: 16px;
