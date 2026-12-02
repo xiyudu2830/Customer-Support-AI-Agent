@@ -1,5 +1,10 @@
 import { retrieve } from "./retrieval";
-import { generate, SYSTEM_PROMPT, ModelGenerationError } from "./model";
+import {
+  generate,
+  SYSTEM_PROMPT,
+  ModelGenerationError,
+  type Generation,
+} from "./model";
 import { modelProvider, providerConfig } from "./provider";
 import {
   conversationRoute,
@@ -7,6 +12,8 @@ import {
   retrievalQuery,
   suggestionsFor,
   topicFor,
+  ROUTING_PROMPT,
+  parseTopic,
 } from "./conversation";
 import type {
   Action,
@@ -95,7 +102,6 @@ export async function runAgent(
   commitAction?: (action: Action) => Promise<void>,
 ): Promise<Message> {
   const provider = modelProvider(env);
-  let billingProvider = provider;
   let actualProvider: "gemini" | "openai" | undefined;
   let providerAttempts: ProviderAttempt[] = [];
   let fallbackStep: Step | undefined;
@@ -156,12 +162,14 @@ export async function runAgent(
     verification = "Pending",
     inputTokens = 0,
     outputTokens = 0,
+    modelCost = 0,
+    usageCount = 0,
     estimated = true,
     model = provider.enabled ? provider.model : "Grounded demo · no LLM";
   const route = conversationRoute(query, session);
   const originalIntent = intentFor(query);
-  const effectiveQuery = route.query;
-  const intent = route.topic;
+  let effectiveQuery = route.query;
+  let intent = route.topic;
   let directAnswer = route.reply;
   assistant.suggestions = route.suggestions;
   const recallRequested =
@@ -182,6 +190,26 @@ export async function runAgent(
         )
     : undefined;
   const memoryQuestion = !!recalledAction;
+  let routingTrace:
+    { system: string; request: string; decision?: string } | undefined;
+  function recordUsage(generation: Generation) {
+    inputTokens += generation.inputTokens;
+    outputTokens += generation.outputTokens;
+    estimated = usageCount
+      ? estimated || generation.estimated
+      : generation.estimated;
+    usageCount++;
+    model = generation.model || model;
+    actualProvider = generation.provider;
+    providerAttempts.push(...(generation.attempts || []));
+    const pricing = generation.provider
+      ? providerConfig(env, generation.provider)
+      : provider;
+    modelCost +=
+      (generation.inputTokens * pricing.inputRate +
+        generation.outputTokens * pricing.outputRate) /
+      1e6;
+  }
   async function handoff(reason: string) {
     action = await step(
       "create_handoff",
@@ -199,6 +227,61 @@ export async function runAgent(
   }
   try {
     if (
+      route.needsInterpretation &&
+      provider.enabled &&
+      scenario === "none" &&
+      !injection.test(query) &&
+      !memoryQuestion
+    ) {
+      try {
+        await step(
+          "interpret_request",
+          "Understand your request",
+          async () => {
+            const routingRequest = JSON.stringify({
+              request: query,
+              precedingConversation: session.messages
+                .slice(-2)
+                .map((m) => ({
+                  role: m.role,
+                  content: m.content.slice(0, 500),
+                })),
+            });
+            routingTrace = { system: ROUTING_PROMPT, request: routingRequest };
+            const generation = await generate(
+              env,
+              routingRequest,
+              [],
+              signal,
+              () => {},
+              undefined,
+              { systemPrompt: ROUTING_PROMPT, maxOutputTokens: 64 },
+            );
+            recordUsage(generation);
+            const topic = parseTopic(generation.text);
+            routingTrace.decision = topic || "clarify";
+            if (topic === "out_of_scope") {
+              route.outOfScope = true;
+              directAnswer = undefined;
+            } else if (topic && topic !== "clarify") {
+              intent = topic;
+              route.topic = topic;
+              effectiveQuery = query;
+              directAnswer = undefined;
+              assistant.suggestions = suggestionsFor(topic);
+            }
+            return { topic: topic || "clarify", authorizesAction: false };
+          },
+          "Classify unfamiliar wording against the supported knowledge topics",
+        );
+      } catch (error) {
+        signal.throwIfAborted();
+        if (error instanceof ModelGenerationError)
+          providerAttempts.push(...error.attempts);
+        // Interpretation is optional: outages or malformed output still lead to a useful question.
+      }
+    }
+    if (
       directAnswer &&
       !memoryQuestion &&
       scenario === "none" &&
@@ -215,10 +298,11 @@ export async function runAgent(
         "Respond or ask a focused follow-up",
       );
       assistant.resolution = route.kind;
-      confidence = 1;
+      confidence = route.kind === "clarification" ? 0 : 1;
       verification =
         "Passed: conversational response; no policy claim or account action";
-      model = "Conversation routing · no LLM";
+      if (!usageCount && !providerAttempts.length)
+        model = "Conversation routing · no LLM";
       if (intent !== "general")
         assistant.supportContext = { topic: intent, query: effectiveQuery };
       for (const piece of directAnswer.match(/.{1,32}(?:\s|$)|.{1,32}/gs) ||
@@ -418,6 +502,7 @@ export async function runAgent(
         action: action || null,
         actionHistory: session.actions.slice(-12),
         verification,
+        ...(routingTrace ? { routing: routingTrace } : {}),
       });
       const trace: Trace = {
         system: SYSTEM_PROMPT,
@@ -488,17 +573,7 @@ export async function runAgent(
             ),
           "Generate using verified context",
         );
-        inputTokens = generation.inputTokens;
-        outputTokens = generation.outputTokens;
-        estimated = generation.estimated;
-        model = generation.model || model;
-        actualProvider = generation.provider;
-        providerAttempts = generation.attempts || [];
-        if (actualProvider)
-          billingProvider = {
-            ...providerConfig(env, actualProvider),
-            fallbackEnabled: false,
-          };
+        recordUsage(generation);
         if (fallbackStep) {
           fallbackStep.status = "done";
           fallbackStep.duration = Math.round(
@@ -542,7 +617,7 @@ export async function runAgent(
     }
   } catch (e) {
     if (signal.aborted) throw e;
-    if (e instanceof ModelGenerationError) providerAttempts = e.attempts;
+    if (e instanceof ModelGenerationError) providerAttempts.push(...e.attempts);
     if (fallbackStep?.status === "running") {
       fallbackStep.status = "error";
       fallbackStep.duration = Math.round(performance.now() - fallbackStarted);
@@ -589,7 +664,12 @@ export async function runAgent(
   if (!assistant.trace) {
     assistant.trace = {
       system: SYSTEM_PROMPT,
-      context: JSON.stringify({ profile: session.profile, sources, action }),
+      context: JSON.stringify({
+        profile: session.profile,
+        sources,
+        action,
+        ...(routingTrace ? { routing: routingTrace } : {}),
+      }),
       historyTurns: session.messages.length,
       verification,
       tools,
@@ -604,12 +684,7 @@ export async function runAgent(
   };
   emit({ type: "trace", data: assistant.trace });
   // Demo has no LLM usage. Real usage is measured or explicitly estimated.
-  const cost =
-    model.startsWith("Grounded") || !provider.enabled
-      ? 0
-      : (inputTokens * billingProvider.inputRate +
-          outputTokens * billingProvider.outputRate) /
-        1e6;
+  const cost = modelCost;
   assistant.metrics = {
     latencyMs: Math.round(performance.now() - started),
     firstTokenMs: Math.round(firstToken),
