@@ -2,6 +2,32 @@ import { describe, expect, it } from "vitest";
 import { TranscriptGate } from "../src/client/voice-transcript";
 
 describe("Voice turn boundaries", () => {
+  it("does not interrupt on a short partial echo before enough words arrive", () => {
+    const gate = new TranscriptGate();
+    expect(
+      gate.update(0, "Your", false, true, "Your refund is approved.").interrupt,
+    ).toBe(false);
+    expect(
+      gate.update(0, "Your refund", false, true, "Your refund is approved.")
+        .interrupt,
+    ).toBe(false);
+    expect(
+      gate.update(0, "Your refund is approved", true, false, "").message,
+    ).toBeUndefined();
+  });
+  it("accepts a new question that starts with a word shared with playback", () => {
+    const gate = new TranscriptGate();
+    expect(
+      gate.update(0, "Your", false, true, "Your refund is approved.").interrupt,
+    ).toBe(false);
+    expect(
+      gate.update(0, "Your API limits", false, true, "Your refund is approved.")
+        .interrupt,
+    ).toBe(true);
+    expect(
+      gate.update(0, "Your API limits, please?", true, false, "").message,
+    ).toBe("Your API limits, please?");
+  });
   it("interrupts on interim speech and submits a final utterance once", () => {
     const gate = new TranscriptGate();
     expect(

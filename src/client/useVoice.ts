@@ -109,6 +109,8 @@ export function useVoice(
       const Audio =
         window.AudioContext || (window as SpeechWindow).webkitAudioContext!;
       audio.current = new Audio();
+      if (audio.current.state === "suspended") await audio.current.resume();
+      if (epoch !== lifecycle.current) return;
       const analyser = audio.current.createAnalyser();
       analyser.fftSize = 128;
       audio.current.createMediaStreamSource(stream.current).connect(analyser);

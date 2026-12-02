@@ -30,6 +30,15 @@ export class TranscriptGate {
     };
     this.segments.set(index, state);
     const words = normalize(text);
+    // Recognition often starts with one short word from speaker playback.
+    // Wait for more text before interrupting; do not permanently suppress a new question.
+    if (
+      speaking &&
+      !final &&
+      words.length <= 5 &&
+      normalize(spoken).split(" ").includes(words)
+    )
+      return { interrupt: false, transcript: "" };
     if (speaking && words.length > 5 && normalize(spoken).includes(words))
       state.echo = true;
     if (!words || state.echo || state.submitted)
