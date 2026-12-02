@@ -29,11 +29,27 @@ export async function api(
   const origin = request.headers.get("origin");
   const developmentOrigin =
     url.hostname === "127.0.0.1" && origin === env.DEV_ORIGIN;
+  const configuredFrontend = (env.PUBLIC_APP_ORIGINS || "")
+    .split(",")
+    .some((entry) => {
+      const value = entry.trim();
+      try {
+        const allowed = new URL(value);
+        return (
+          allowed.protocol === "https:" &&
+          allowed.origin === value &&
+          origin === value
+        );
+      } catch {
+        return false;
+      }
+    });
   if (
     request.method === "POST" &&
     origin &&
     origin !== url.origin &&
-    !developmentOrigin
+    !developmentOrigin &&
+    !configuredFrontend
   )
     return json({ error: "Origin not allowed" }, 403);
   if (path === "/api/health")

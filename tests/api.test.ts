@@ -48,6 +48,46 @@ describe("Session and streaming API", () => {
     );
     expect(r.status).toBe(403);
   });
+  it("accepts an explicitly configured HTTPS frontend through a same-origin proxy", async () => {
+    const origin = "https://relay-support-workspace.vercel.app";
+    const response = await api(
+      req("/api/session", { profile: "pro" }, undefined, origin),
+      { PUBLIC_APP_ORIGINS: origin },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).not.toMatch(/\bdomain=/i);
+    const cookie = response.headers.get("set-cookie")!.split(";")[0];
+    const session = await response.json();
+    const restored = await (
+      await api(req("/api/session", undefined, cookie), {})
+    ).json();
+    expect(restored.id).toBe(session.id);
+  });
+  it.each([
+    "https://relay-support-workspace.vercel.app.attacker.example",
+    "https://another-project.vercel.app",
+  ])("rejects an unlisted proxy origin: %s", async (origin) => {
+    const response = await api(
+      req("/api/session", { profile: "pro" }, undefined, origin),
+      { PUBLIC_APP_ORIGINS: "https://relay-support-workspace.vercel.app" },
+    );
+    expect(response.status).toBe(403);
+  });
+  it("rejects non-origin and insecure allowlist entries", async () => {
+    const response = await api(
+      req(
+        "/api/session",
+        { profile: "pro" },
+        undefined,
+        "https://relay.example",
+      ),
+      {
+        PUBLIC_APP_ORIGINS:
+          "https://relay.example/path,http://relay.example,https://user:password@relay.example",
+      },
+    );
+    expect(response.status).toBe(403);
+  });
   it("validates message payloads", async () => {
     const s = await session();
     const r = await api(

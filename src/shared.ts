@@ -93,6 +93,7 @@ export interface Env {
   OUTPUT_COST_PER_MILLION?: string;
   DB?: D1Database;
   DEV_ORIGIN?: string;
+  PUBLIC_APP_ORIGINS?: string;
 }
 export interface D1Database {
   prepare(sql: string): {
