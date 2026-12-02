@@ -4,7 +4,9 @@ A fullstack customer support workspace with streaming chat, live browser voice, 
 
 **Repository:** [xiyudu2830/Customer-Support-AI-Agent](https://github.com/xiyudu2830/Customer-Support-AI-Agent)
 
-**Backend demo:** https://relay-support.coytang3.chatgpt.site
+**Live demo:** https://relay-support-workspace.vercel.app
+
+**Worker backend:** https://relay-support.coytang3.chatgpt.site
 
 **Walkthrough:** recording script in [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md). The screen + webcam Loom recording still needs to be recorded by the project owner.
 
@@ -30,7 +32,7 @@ npm run check       # Strict TypeScript
 npm run verify:services # Verify configured services without printing secrets
 npm run build       # Type-check, React production build, Worker bundle
 npm start           # Serve the built app at http://127.0.0.1:8787
-npm run smoke -- https://relay-support.coytang3.chatgpt.site
+npm run smoke -- https://relay-support-workspace.vercel.app gemini
 ```
 
 ## Try these flows
@@ -156,9 +158,9 @@ Use Chrome or Edge on HTTPS (localhost is also supported), allow microphone acce
 
 `vercel.json` builds the React UI into `dist/client` and proxies `/api/*` to the existing Worker backend. The public frontend can use a project-focused `*.vercel.app` address while preserving the verified Gemini, Qdrant, D1, streaming, and interruption implementation. No AI or database secret is required on Vercel. API caching is disabled, and microphone permission remains limited to the frontend origin.
 
-After the actual production address is assigned, configure that exact HTTPS origin in the backend's `PUBLIC_APP_ORIGINS` and redeploy the backend version to activate it. This setting is an exact origin allowlist; it does not allow every Vercel project. The session cookie has no `Domain` attribute so it can remain host-only when returned through the same-origin proxy.
+The production frontend is https://relay-support-workspace.vercel.app. That exact HTTPS origin is configured in the backend's `PUBLIC_APP_ORIGINS`. When changing the production address, update this setting and redeploy the backend version to activate it. This is an exact origin allowlist; it does not allow every Vercel project. The session cookie has no `Domain` attribute so it remains host-only when returned through the same-origin proxy.
 
-Vercel publication requires the owner's account connection. A prepared configuration does not mean the new public frontend is deployed. Verify the actual public URL with `npm run smoke -- https://your-confirmed-project.vercel.app gemini`, then test microphone input, transcript, playback, and acoustic interruption in the browser. Preview deployment URLs require their own deliberate allowlist entry if used for interactive testing.
+The production frontend passed `npm run smoke -- https://relay-support-workspace.vercel.app gemini`, covering grounding, simulated actions, session persistence, and HTTP stream interruption through the proxy. Physical microphone input, transcript, playback, and acoustic interruption still require testing on the recording device. Preview deployment URLs require their own deliberate allowlist entry if used for interactive testing.
 
 ### Worker backend
 
