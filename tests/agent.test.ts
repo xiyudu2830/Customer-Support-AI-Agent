@@ -75,6 +75,7 @@ describe("Grounded support orchestration", () => {
   });
   it("carries intent across chat and voice turns", async () => {
     const s = await newSession({});
+    const first = await run("Am I eligible for a refund?", s);
     s.messages.push({
       id: "previous",
       role: "user",
@@ -82,6 +83,7 @@ describe("Grounded support orchestration", () => {
       createdAt: new Date().toISOString(),
       mode: "chat",
     });
+    s.messages.push(first.result);
     const r = await runAgent(
       s,
       "Go ahead",

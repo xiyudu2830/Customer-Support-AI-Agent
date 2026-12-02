@@ -79,6 +79,14 @@ export interface Message {
   escalated?: boolean;
   interrupted?: boolean;
   simulation?: Exclude<Scenario, "none">;
+  resolution?:
+    "conversation" | "clarification" | "answer" | "action" | "handoff";
+  suggestions?: string[];
+  supportContext?: {
+    topic: string;
+    query: string;
+    pendingAction?: "refund" | "cancel";
+  };
   createdAt: string;
 }
 export interface Session {
