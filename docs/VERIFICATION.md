@@ -2,6 +2,15 @@
 
 The release is verified with strict TypeScript, behavioral tests, API tests, a production build, dependency audit, and manual browser checks. Exact results are updated before delivery.
 
+## Conversation completion review — December 2, 2026
+
+- **199 passed, 0 skipped**, across 16 test files, including real Qdrant Cloud integration. Strict TypeScript and the production build passed.
+- Qdrant's existing `relay_policies` collection was re-seeded with 21 support chunks and the updated stop-word normalization.
+- The real-service conversation smoke passed on the isolated production preview: capabilities, AI explanation, clarification, 401 troubleshooting, team invitations, invitation expiry follow-up, unfamiliar sign-in phrasing, and restored topic context. Measured completed usage was 4,799 input / 484 output tokens, with a $0 estimate at configured Gemini rates and no incomplete failed usage in the passing run.
+- The initial sign-in paraphrase run exposed an API-versus-website classification error. The prompt was corrected and the complete check passed afterward. This is a focused evaluation, not a broad semantic accuracy score.
+- Added regressions cover stale confirmations, topic changes, interrupted proposals, public guidance for unverified/expired fixtures, specialist authority, interpretation outages/invalid output, shared failover pricing, backup reuse, and combined citation IDs.
+- Run `npm run smoke:conversation -- <origin>` for the new live conversation check; it makes actual provider calls when configured. Public rollout and CI outcomes are reported at handoff.
+
 ## Final failover review — December 2, 2026
 
 - Gemini remains preferred; a configured OpenAI backup is attempted once on eligible provider/key failures. Safety/citation failures, deliberate simulations, user cancellation, and shared budget exhaustion do not trigger a paid backup. See `FAILOVER.md`.

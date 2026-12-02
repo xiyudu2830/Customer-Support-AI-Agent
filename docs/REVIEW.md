@@ -1,6 +1,21 @@
 # Acceptance and code review
 
-Reviewed December 1, 2026. This is an evidence record, not a claim of defect-free software. The assignment explicitly permits mocked account tools; the UI retains that boundary while the model, vector database, streaming API, and hosted persistence use real services.
+Review records for December 1–2, 2026. This is an evidence record, not a claim of defect-free software. The assignment explicitly permits mocked account tools; the UI retains that boundary while the model, vector database, streaming API, and hosted persistence use real services.
+
+## Conversation completion review — December 2, 2026
+
+The observed `What can you do for me?` handoff was a routing defect, not a lack of model access. Conversation, clarification, grounded answers, actions, and handoffs now have distinct outcomes. See `CAPABILITIES.md` for the supported scope and executable-versus-guided boundary.
+
+- Capability discovery, agent explanation, greetings, and simple clarification bypass policy retrieval and model generation. Low evidence asks for details rather than generating a ticket. Clear outside requests, actual sensitive operations, explicit human requests, and safe failure paths retain handoffs.
+- The corpus now has 21 complete support units, including team invitations/roles, usage, API errors, webhooks, failed payments, sign-in recovery, and profile settings. Qdrant Cloud was re-seeded with the updated corpus and normalization.
+- Unfamiliar descriptions can use a single allowlisted topic classification capped at 64 output tokens. It cannot authorize an action. Routing and answering share failover, interruption, the existing lifetime cap, and accumulated usage/pricing. A successful OpenAI routing backup is reused for the answer in the same turn.
+- Follow-ups retain the immediate topic; bare confirmations cannot revive a stale or interrupted request. Public recovery guidance remains available to unverified fixtures, while private details and mutations retain gates. Informational Enterprise refund/deletion questions no longer create unsolicited tickets.
+- The live conversation check passed discovery, self-explanation, an API clarification → 401 answer, team invitation → 72-hour follow-up, and an unfamiliar sign-in description. Completed calls reported 4,799 input / 484 output tokens at the configured $0 Gemini estimate; this does not establish the provider billing tier.
+- The first live interpretation test exposed website sign-in being confused with API authentication. The routing instructions were corrected, and the complete real-service conversation check passed afterward. Model interpretation remains evaluated behavior, not a guarantee for every paraphrase.
+- Combined citations such as `[team-members, workspace-roles]` now validate every ID. A fabricated ID inside a combined citation is rejected before answer deltas; code subscripts and Markdown link labels are excluded from citation parsing.
+- Final regression suite: **199 passed, 0 skipped**, across 16 files, including an isolated real Qdrant Cloud collection. Strict TypeScript and the production build passed. Public rollout and CI results are reported in the delivery message.
+
+The December 1 reference recording is historical. The current walkthrough/transcript describe the broader conversation behavior. Physical voice and acoustic interruption still require the recording-device rehearsal described below.
 
 ## Final failover review — December 2, 2026
 
@@ -17,21 +32,21 @@ No unresolved issue was found in the reviewed failover paths. This is bounded ev
 
 ## Deliverables 1 and 2
 
-| Requirement | Implementation and evidence | Status |
-| --- | --- | --- |
-| Full source repository | React client, Fetch API backend, Node adapters, migrations, scripts, tests, CI, hosting configuration | Implemented; latest owner GitHub push must include the review commits |
-| Environment template | `.env.example` covers providers, vector store, limits, pricing, and frontend origins; actual `.env` is ignored | Verified in tracked source scan |
-| Architecture and trade-offs | README diagram, chunking rationale, `DECISIONS.md`, and `PROJECT_GUIDE.md` | Documented |
-| Public working URL | https://relay-support-workspace.vercel.app; same-origin API proxy to the Worker | Updated public release verified against the production asset and complete smoke flow |
-| Streaming chat and live tool status | POST SSE events for steps, sources, answer deltas, traces, actions, metrics, and completion | Automated API tests and public smoke coverage |
-| Voice toggle, waveform, transcript | Browser STT/TTS, actual microphone analyser, interim transcript, shared session | Implemented; physical microphone and acoustic interruption require device rehearsal |
-| Interruption and state continuity | Turn-specific server acknowledgement, bounded busy retries, stale-revision protection, persistent receipts | Automated API/transport/transcript tests; public HTTP smoke |
-| Collapsible observability | Prompt context, final guardrail verdict, tool outputs/timing, first-answer and total latency, tokens, cost estimate | Implemented; fallback trace inspected in browser |
-| Vector database over support policies | Qdrant Cloud, 12 complete policy chunks, 384-dimensional normalized feature-hash vectors, tier filter | Real integration tests query Starter, Pro, and Enterprise |
-| Grounding and escalation | Score threshold 0.390, normalized lexical evidence, citation-ID membership, identity/contract/tier checks | Labeled regression set, provider tests, and orchestration tests |
-| At least three chained mock tools | Identity → subscription → contract/payment → retrieval/verification → simulated action or handoff | Ordered-step behavioral tests and streamed tool outputs |
-| Timeout, rate-limit, and tool failure fallback | Explicit test scenarios, safe handoff, provider error handling, preserved action receipts | Behavioral/provider tests; labeled timeout flow inspected in browser |
-| Chat/voice memory | Same server-owned cookie session, hosted D1 revision checks and action receipts | SQL-contract tests and public session-restoration smoke |
+| Requirement                                    | Implementation and evidence                                                                                         | Status                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Full source repository                         | React client, Fetch API backend, Node adapters, migrations, scripts, tests, CI, hosting configuration               | Implemented; latest owner GitHub push must include the review commits                |
+| Environment template                           | `.env.example` covers providers, vector store, limits, pricing, and frontend origins; actual `.env` is ignored      | Verified in tracked source scan                                                      |
+| Architecture and trade-offs                    | README diagram, chunking rationale, `DECISIONS.md`, and `PROJECT_GUIDE.md`                                          | Documented                                                                           |
+| Public working URL                             | https://relay-support-workspace.vercel.app; same-origin API proxy to the Worker                                     | Updated public release verified against the production asset and complete smoke flow |
+| Streaming chat and live tool status            | POST SSE events for steps, sources, answer deltas, traces, actions, metrics, and completion                         | Automated API tests and public smoke coverage                                        |
+| Voice toggle, waveform, transcript             | Browser STT/TTS, actual microphone analyser, interim transcript, shared session                                     | Implemented; physical microphone and acoustic interruption require device rehearsal  |
+| Interruption and state continuity              | Turn-specific server acknowledgement, bounded busy retries, stale-revision protection, persistent receipts          | Automated API/transport/transcript tests; public HTTP smoke                          |
+| Collapsible observability                      | Prompt context, final guardrail verdict, tool outputs/timing, first-answer and total latency, tokens, cost estimate | Implemented; fallback trace inspected in browser                                     |
+| Vector database over support policies          | Qdrant Cloud, 21 complete support chunks, 384-dimensional normalized feature-hash vectors, tier filter              | Real integration tests query Starter, Pro, and Enterprise                            |
+| Grounding and escalation                       | Score threshold 0.390, normalized lexical evidence, citation-ID membership, identity/contract/tier checks           | Labeled regression set, provider tests, and orchestration tests                      |
+| At least three chained mock tools              | Identity → subscription → contract/payment → retrieval/verification → simulated action or handoff                   | Ordered-step behavioral tests and streamed tool outputs                              |
+| Timeout, rate-limit, and tool failure fallback | Explicit test scenarios, safe handoff, provider error handling, preserved action receipts                           | Behavioral/provider tests; labeled timeout flow inspected in browser                 |
+| Chat/voice memory                              | Same server-owned cookie session, hosted D1 revision checks and action receipts                                     | SQL-contract tests and public session-restoration smoke                              |
 
 ## Review scope
 
@@ -39,19 +54,19 @@ Reviewed all application modules under `src/client` and `src/server`, shared eve
 
 ## Findings corrected
 
-| Finding | Correction | Verification |
-| --- | --- | --- |
-| Fallback trace could retain a prior successful grounding verdict | Publish the final verdict and tools without rewriting the exact generation context | Regression tests and browser trace inspection |
-| Simulation looked like a real upstream outage | Persist a scenario marker; label the response; show a persistent banner and Return to normal control | Behavioral tests and browser timeout/recovery flow |
-| Sidebar/customer controls could show inconsistent identities after switching or reloading | Derive labels and avatars from the canonical session; restore the selected fixture; serialize resets | Type checks and Enterprise switch/reload/reset browser check |
-| Detailed server steps produced a mismatched five-stage progress counter | Derive a consistent five-stage workflow; stop running indicators after interruption | Four workflow lifecycle tests |
-| Short partial speaker echo could interrupt TTS before echo detection | Delay interruption on matching short interim words without discarding a divergent new question | Two added transcript regressions |
-| Hash collision grounded an unrelated quantum-physics question in billing | Require normalized lexical overlap in both retrieval adapters | Twelve labeled questions, high-score collision mock, no-model-call handoff regression, and real Qdrant checks |
-| Low-score candidates could appear as citations despite abstention | Exclude candidates below the grounding threshold from prompt context and citation chips | No-model-call collision regression; full 98-test suite rerun |
-| Rejected model frames could leave an upstream body unconsumed | Cancel reader before releasing it | Gemini/OpenAI stream-cancellation regressions |
-| Streaming scroll could move the whole page and pull readers from earlier messages | Scroll only the conversation container and respect reader position | Browser-derived correction and strict compilation |
-| Modal keyboard focus could leave the active dialog | Contain Tab navigation and restore focus on close | Strict compilation; device keyboard rehearsal remains recommended |
-| Loading failure had no dedicated recovery path | Explicit connection states, disabled input until ready, retry control | Strict compilation and reviewed request flow |
+| Finding                                                                                   | Correction                                                                                           | Verification                                                                                                  |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Fallback trace could retain a prior successful grounding verdict                          | Publish the final verdict and tools without rewriting the exact generation context                   | Regression tests and browser trace inspection                                                                 |
+| Simulation looked like a real upstream outage                                             | Persist a scenario marker; label the response; show a persistent banner and Return to normal control | Behavioral tests and browser timeout/recovery flow                                                            |
+| Sidebar/customer controls could show inconsistent identities after switching or reloading | Derive labels and avatars from the canonical session; restore the selected fixture; serialize resets | Type checks and Enterprise switch/reload/reset browser check                                                  |
+| Detailed server steps produced a mismatched five-stage progress counter                   | Derive a consistent five-stage workflow; stop running indicators after interruption                  | Four workflow lifecycle tests                                                                                 |
+| Short partial speaker echo could interrupt TTS before echo detection                      | Delay interruption on matching short interim words without discarding a divergent new question       | Two added transcript regressions                                                                              |
+| Hash collision grounded an unrelated quantum-physics question in billing                  | Require normalized lexical overlap in both retrieval adapters                                        | Twelve labeled questions, high-score collision mock, no-model-call handoff regression, and real Qdrant checks |
+| Low-score candidates could appear as citations despite abstention                         | Exclude candidates below the grounding threshold from prompt context and citation chips              | No-model-call collision regression; full 98-test suite rerun                                                  |
+| Rejected model frames could leave an upstream body unconsumed                             | Cancel reader before releasing it                                                                    | Gemini/OpenAI stream-cancellation regressions                                                                 |
+| Streaming scroll could move the whole page and pull readers from earlier messages         | Scroll only the conversation container and respect reader position                                   | Browser-derived correction and strict compilation                                                             |
+| Modal keyboard focus could leave the active dialog                                        | Contain Tab navigation and restore focus on close                                                    | Strict compilation; device keyboard rehearsal remains recommended                                             |
+| Loading failure had no dedicated recovery path                                            | Explicit connection states, disabled input until ready, retry control                                | Strict compilation and reviewed request flow                                                                  |
 
 ## Verification results for this review
 

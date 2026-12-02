@@ -8,6 +8,10 @@ Target: approximately seven minutes including interaction time. Bracketed direct
 
 This is Relay, a customer support agent with streaming chat and live browser voice. It handles policy questions and account requests while showing the evidence and tools behind each response. The public app uses Gemini, Qdrant Cloud, and durable session storage. Customer identities and account actions are simulated, so we can exercise the complete workflow without changing a real account.
 
+[Ask What can you do for me? Point to the support categories without reading the whole response.]
+
+Customers can describe problems naturally. Relay explains its capabilities, asks for missing details, and handles subscriptions, billing, account access, teams, usage, and technical troubleshooting. An unclear question does not immediately create a ticket.
+
 ## 0:35–1:30 — Grounded chat
 
 [Click Check refund eligibility. Open Under the hood, then Tool events while the request runs.]
@@ -46,9 +50,9 @@ New speech stops playback and interrupts the current turn before the next reques
 
 ## 3:25–4:15 — Grounding and guardrails
 
-[Ask Explain quantum physics. Show the handoff and retrieval score.]
+[Ask Explain quantum physics. Show the handoff reason in the trace.]
 
-This question falls outside the support corpus. Relay prepares a simulated specialist handoff instead of inventing an answer. Scores are heuristics, not probabilities. Both retrieval adapters also require actual normalized term evidence, preventing a vector hash collision from passing an unrelated question.
+This question clearly falls outside the support service. Relay prepares a simulated specialist handoff instead of inventing an answer. Vague support questions ask for clarification instead. For retrieved answers, scores are heuristics, not probabilities, and both adapters require actual normalized term evidence to prevent unrelated vector collisions.
 
 [In Settings select Enterprise, then request a refund.]
 
@@ -70,7 +74,7 @@ The drawer shows system instructions, supplied context, tool results, and the fi
 
 React and TypeScript run on Vercel. Same-origin API rewrites reach a portable Fetch API backend running as a Worker. D1 stores conversation revisions and receipts. Qdrant filters documents by subscription tier before candidate selection.
 
-The corpus has twelve authored chunks. Each holds a complete policy decision and its exceptions, so overlapping chunks would mostly duplicate evidence. Normalized vectors use reproducible feature hashing. This keeps the project inexpensive, but it is lexical retrieval rather than learned semantic embedding. The secondary term check and small regression set address observed failures; a larger corpus would need learned embeddings and broader evaluation.
+The corpus has twenty-one authored chunks covering complete policy decisions and troubleshooting procedures. A small model classifier can map unfamiliar wording to a supported topic, but it cannot authorize actions. Topic expansion improves retrieval while the tier filter and evidence checks remain enforced. Normalized vectors use reproducible feature hashing, which is inexpensive but lexical rather than learned semantic embedding. A larger corpus would need learned embeddings and broader evaluation.
 
 The backend buffers model prose until citation identifiers pass validation, then streams verified text. This increases time to first answer, while tool progress remains live. Citation membership is a basic gate, not proof that every claim is semantically entailed.
 
@@ -78,6 +82,6 @@ The backend buffers model prose until citation identifiers pass validation, then
 
 [Show REVIEW.md, test results, and the public URL. End on a clean Pro conversation.]
 
-The repository includes full source, an environment template, architecture trade-offs, Qdrant seeding, automated tests, and CI. The latest review passed one hundred thirty-four tests, including real Qdrant integration and bounded provider failover. The production build and dependency audit passed. A short real-service test also verified that OpenAI takes over after a Gemini key error. The review fixed stale fallback traces, inconsistent customer labels, misleading simulation states, and a short-echo interruption case.
+The repository includes full source, an environment template, architecture trade-offs, Qdrant seeding, automated tests, and CI. The latest review passed one hundred ninety-nine tests, including real Qdrant integration, conversation context, and bounded provider failover. A real-service conversation check exercised API troubleshooting, team invitations, follow-up duration, and an unfamiliar sign-in description. The production build and dependency audit passed. OpenAI takeover after a Gemini key error was also verified. The review corrected unnecessary handoffs and checked every source ID in combined model citations.
 
 The public link lets reviewers try the workflow directly. Intentional production boundaries are real authentication, tenant authorization, retention controls, semantic claim verification, and external payment or helpdesk execution. Those are outside the mock-tool assessment. This walkthrough demonstrates the working support flow and makes those boundaries explicit.

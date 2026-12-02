@@ -8,7 +8,7 @@ The task allows React and Node. Vite keeps the UI build simple, while a Fetch AP
 
 The five principal tools verify identity, resolve subscription, check contract, retrieve policies, and execute a simulated action. Grounding verification and handoff are additional states. The order is intentional: tier and contract checks precede retrieval and action authorization. No LLM-generated function name or JSON payload is trusted to authorize an action.
 
-This gives predictable failure behavior and a compact trace. It is less flexible than an open-ended planner; introducing more tools should involve a typed tool registry, explicit transition policies, and evaluated model-assisted routing. Current demos use English intent rules rather than claiming a general autonomous reasoning system.
+This gives predictable failure behavior and a compact trace. Fast English rules handle clear requests, ordinary conversation, and focused clarification. Unfamiliar descriptive wording can invoke one bounded model classification returning a single allowlisted topic. That topic selects retrieval context; it cannot authorize tools, choose a customer, grant access, or execute an action. A malformed result or interpretation outage asks for clarification. Both classification and answer generation use the same provider failover, token ceiling, lifetime attempt cap, and usage accounting. This remains less flexible than an open-ended planner.
 
 ## Qdrant optional, deterministic local retrieval by default
 
@@ -16,7 +16,11 @@ A reviewer can run the app without a model account or hosted database. The exact
 
 The trade-off is weak paraphrase recall and possible feature-hash collisions. For a large corpus, use a learned embedding model, an evaluated hybrid retriever, metadata access rules, and a calibrated abstention threshold. Atomic chunks currently keep all decision conditions together; overlap is unnecessary for this authored corpus.
 
-The review reproduced a high-score collision for an unrelated quantum-physics question. Both adapters now require normalized query terms to occur in the actual candidate text before retaining its vector score. This conservative secondary check fixes that observed failure without changing the indexed vectors. The twelve-question regression set is a focused guard against regressions, not a broad accuracy benchmark.
+The review reproduced a high-score collision for an unrelated quantum-physics question. Both adapters require normalized query terms to occur in the actual candidate text before retaining its vector score. The expanded corpus also excludes common function words from embeddings and uses topic expansion for paraphrases. Policy or normalization edits require re-seeding Qdrant; the published 21-chunk collection was synchronized for this release. The labeled regression set is a focused guard against regressions, not a broad accuracy benchmark.
+
+## Clarify before escalating
+
+Capability questions and social acknowledgements do not need policy search. A vague issue should request the missing error or task instead of manufacturing a specialist ticket. Public sign-in guidance is useful even before identity verification; private account details and account changes still require verified state. Enterprise refund rules and deletion procedures can be explained without opening a ticket, while actual requests requiring human authority retain that path. Bare confirmation applies only to the immediately preceding actionable proposal; stale or interrupted context cannot authorize a mutation.
 
 ## SSE over WebSockets
 

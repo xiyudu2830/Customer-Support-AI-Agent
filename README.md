@@ -14,6 +14,12 @@ The application runs without credentials. In **Demo environment**, answers are r
 
 See [docs/SETUP.md](docs/SETUP.md) for the live-service configuration and final recording checklist.
 
+## What Relay can help with
+
+Describe the problem in your own words. Relay can explain plan features, refund eligibility and cancellation, invoices and failed payments, sign-in recovery and two-factor access, team invitations and roles, usage allowances, data exports, API authentication/rate limits, and webhook delivery. Ask `What can you do for me?` for an introduction or `Where do your answers come from?` to understand the evidence.
+
+Unclear requests lead to a focused question rather than an unsolicited ticket. A lightweight, allowlisted model classifier handles unfamiliar phrasing before tier-filtered retrieval; it cannot select tools or authorize actions. Follow-ups preserve the immediate topic across chat and voice, and next-step buttons change with the conversation. Ordinary greetings, capability questions, and simple clarifications require no model request. See [the capability and conversation guide](docs/CAPABILITIES.md).
+
 ## Run locally
 
 Requires Node.js 22.12+ (Node 24 recommended).
@@ -33,6 +39,7 @@ npm run verify:services # Verify configured services without printing secrets
 npm run build       # Type-check, React production build, Worker bundle
 npm start           # Serve the built app at http://127.0.0.1:8787
 npm run smoke -- https://relay-support-workspace.vercel.app gemini
+npm run smoke:conversation -- https://relay-support-workspace.vercel.app
 ```
 
 ## Try these flows
@@ -59,7 +66,10 @@ flowchart LR
     Chat[React chat] --> SSE[POST /api/chat · SSE]
     Voice[Browser STT + TTS + audio analyser] --> SSE
     SSE --> State[Policy-constrained state machine]
-    State --> Identity[Verify demo identity]
+    State --> Route[Conversation routing / bounded AI interpretation]
+    Route --> Clarify[Direct response or clarification]
+    Clarify --> SSE
+    Route --> Identity[Verify demo identity]
     Identity --> Plan[Read subscription tier]
     Plan --> Contract[Check contract and payment]
     Contract --> Search[Tier-filtered retrieval]
@@ -81,13 +91,13 @@ flowchart LR
 
 ## RAG and chunking
 
-The corpus contains 12 fictional support policy chunks in [src/server/policies.ts](src/server/policies.ts). Each chunk holds **one complete policy decision**, around 35–70 words, with a stable ID, title, section, and allowed tier. Keeping eligibility requirements and exceptions together prevents a refund rule from losing its contract condition. Chunks do not overlap because the small corpus is authored as atomic rules; overlap would mainly duplicate evidence.
+The corpus contains 21 fictional support policy chunks in [src/server/policies.ts](src/server/policies.ts). Each chunk holds **one complete policy decision or troubleshooting procedure**, around 35–140 words, with a stable ID, title, section, and allowed tier. Keeping eligibility requirements and exceptions together prevents a refund rule from losing its contract condition. Chunks do not overlap because the small corpus is authored as complete support units; overlap would mainly duplicate evidence.
 
 The no-key embedding is a normalized **384-dimensional feature-hashed vector** with a small English synonym map. Search combines cosine similarity with an exact title/section term boost. This is reproducible and inexpensive, but it is lexical retrieval, not a learned semantic model. Metadata filtering occurs before candidate selection; only the verified tier and `all` are eligible. Top candidates provide source text and stable citations.
 
-The threshold is **0.390**. Scores are retrieval heuristics, **not calibrated probabilities**. Low evidence creates a handoff. Identity, contract status, enterprise refund restrictions, explicit action intent, and sensitive-request rules are checked separately. Informational and negated requests do not execute actions. A real-model answer is buffered until its citation IDs are verified against retrieved sources, then streamed to the client. Citation checking establishes source membership, not full semantic entailment; a production system should add an evaluated claim-level verifier and a larger labeled retrieval benchmark.
+The threshold is **0.390**. Scores are retrieval heuristics, **not calibrated probabilities**. Unclear or low-evidence support wording leads to clarification; clear outside requests, sensitive actions, explicit specialist requests, and unrecoverable service failures use a handoff. Identity, contract status, enterprise refund restrictions, explicit action intent, and sensitive-request rules are checked separately. Informational and negated requests do not execute actions. Public recovery guides remain available when a sample identity is unverified; account details and mutations retain verification gates. A real-model answer is buffered until its citation IDs are verified against retrieved sources, then streamed to the client. Citation checking establishes source membership, not full semantic entailment; a production system should add an evaluated claim-level verifier and a larger labeled retrieval benchmark.
 
-Both retrieval adapters also require normalized term overlap with the actual policy text before accepting a vector score. This prevents feature-hash collisions from grounding unrelated questions, such as the observed quantum-physics/billing collision. A small labeled regression set covers six in-scope and six out-of-scope questions. This guard intentionally favors abstention over unsupported paraphrases and is not a semantic entailment model.
+Both retrieval adapters also require normalized term overlap with the actual policy text before accepting a vector score. This prevents feature-hash collisions from grounding unrelated questions, such as the observed quantum-physics/billing collision. Domain query expansion and the bounded topic classifier improve paraphrase recall while leaving the tier filter, evidence threshold, and citation checks intact. An expanded labeled regression set covers common support topics, compound questions, and out-of-scope cases. These checks are not a semantic entailment model. Re-run `npm run db:seed` after changing policy content or text normalization.
 
 ### Use a real Qdrant database
 

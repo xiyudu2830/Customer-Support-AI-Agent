@@ -4,20 +4,22 @@ The preferred provider is Gemini. A recoverable provider or key failure can trig
 
 ## Failure policy
 
-| Condition | Behavior |
-| --- | --- |
-| Explicit Gemini preference with a missing key | Skip Gemini and try a configured OpenAI backup |
-| Gemini key/configuration error, including HTTP 400/401/402/403/404 | Try OpenAI once; do not repeatedly retry the broken primary |
-| Gemini 429, timeout, network failure, 5xx, or incomplete transport stream | Discard partial text and try OpenAI once |
-| A Gemini service-error frame inside an SSE response | Classify the sanitized error code and try the backup |
-| User interruption | Cancel; never start a backup |
-| Shared attempt budget exhausted | Stop; the backup cannot bypass the cap |
-| Safety feedback, blocked output, or token-limit truncation | Fail closed; do not use another provider to bypass the rejection |
-| Answer fails citation verification | Fail closed; do not retry prose with another provider |
-| Deliberate timeout/rate-limit/tool-failure simulation | Show the labeled simulated handoff; no model request is made |
-| Backup fails or is absent/disabled | Produce the normal safe handoff; no third attempt or loop |
+| Condition                                                                 | Behavior                                                         |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Explicit Gemini preference with a missing key                             | Skip Gemini and try a configured OpenAI backup                   |
+| Gemini key/configuration error, including HTTP 400/401/402/403/404        | Try OpenAI once; do not repeatedly retry the broken primary      |
+| Gemini 429, timeout, network failure, 5xx, or incomplete transport stream | Discard partial text and try OpenAI once                         |
+| A Gemini service-error frame inside an SSE response                       | Classify the sanitized error code and try the backup             |
+| User interruption                                                         | Cancel; never start a backup                                     |
+| Shared attempt budget exhausted                                           | Stop; the backup cannot bypass the cap                           |
+| Safety feedback, blocked output, or token-limit truncation                | Fail closed; do not use another provider to bypass the rejection |
+| Answer fails citation verification                                        | Fail closed; do not retry prose with another provider            |
+| Deliberate timeout/rate-limit/tool-failure simulation                     | Show the labeled simulated handoff; no model request is made     |
+| Backup fails or is absent/disabled                                        | Produce the normal safe handoff; no third attempt or loop        |
 
 Failed primary fragments never reach the backup answer. Each actual provider attempt reserves its own slot in the same D1 lifetime counter. A primary failure plus backup request therefore consumes two slots. Missing credentials do not reserve a network-attempt slot. Reservations are conservative if cancellation occurs immediately after reservation. The output ceiling remains 400 tokens per attempt.
+
+Unfamiliar descriptive questions can use an optional topic-classification stage capped at 64 output tokens before grounded answer generation. Both stages use the same counter and provider rules. If classification already succeeds through OpenAI, the answer reuses OpenAI for the remainder of that turn rather than calling the broken Gemini primary again. A descriptive turn is bounded to at most three network attempts across interpretation and answering; ordinary known support questions usually need one. A classification outage asks a focused clarification question rather than creating an unsolicited ticket. See `CAPABILITIES.md`.
 
 ## Configuration
 

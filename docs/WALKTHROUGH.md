@@ -13,19 +13,19 @@ Use this alongside [TRANSCRIPT.md](TRANSCRIPT.md). Target 6–8 minutes. [PROJEC
 
 ## Follow the shot list
 
-| Target time | On-screen action | Evidence to make visible |
-| --- | --- | --- |
-| 0:00–0:35 | Introduce Support desk and the Pro customer | Public URL, customer context, Chat/Voice toggle |
-| 0:35–1:30 | Click Check refund eligibility; open Tool events and a citation | Identity, subscription, contract, retrieval; complete Pro policy |
-| 1:30–2:10 | Send `Please issue my refund`, then repeat | Completed simulated receipt; same reference |
-| 2:10–2:40 | Turn on Voice; say `What is the status of that refund?` | Microphone waveform, interim transcript, Voice label, recalled reference |
-| 2:40–3:25 | Ask about API setup; during playback say `Actually, where can I download my invoices?` | Playback stops; final utterance appears once; invoice answer uses the same session |
-| 3:25–3:50 | End Voice; send `Explain quantum physics` | Low-evidence handoff, no unsupported answer |
-| 3:50–4:15 | Select Enterprise; send `Please issue my refund` | Account-manager handoff; no execute-action tool |
-| 4:15–4:40 | Select Pro; enable Simulate model timeout; ask `How do I integrate the API?` | Persistent test banner, labeled timeout, failed generation step |
-| 4:40–5:10 | Click Return to normal; inspect the drawer | Final fallback verdict, context, tokens, latency, cost estimate |
-| 5:10–6:20 | Show README, policies, retrieval adapter, and state machine | Decision chunks, tier filter, lexical evidence guard, application-side authorization |
-| 6:20–7:00 | Show review evidence and deliverable links | Full source, `.env.example` filename only, tests, public URL |
+| Target time | On-screen action                                                                       | Evidence to make visible                                                             |
+| ----------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 0:00–0:35   | Introduce Support desk and the Pro customer; ask `What can you do for me?`             | Public URL, capability categories, no ticket, Chat/Voice toggle                      |
+| 0:35–1:30   | Click Check refund eligibility; open Tool events and a citation                        | Identity, subscription, contract, retrieval; complete Pro policy                     |
+| 1:30–2:10   | Send `Please issue my refund`, then repeat                                             | Completed simulated receipt; same reference                                          |
+| 2:10–2:40   | Turn on Voice; say `What is the status of that refund?`                                | Microphone waveform, interim transcript, Voice label, recalled reference             |
+| 2:40–3:25   | Ask about API setup; during playback say `Actually, where can I download my invoices?` | Playback stops; final utterance appears once; invoice answer uses the same session   |
+| 3:25–3:50   | End Voice; send `Explain quantum physics`                                              | Clear outside-scope handoff and reason, no unsupported answer                        |
+| 3:50–4:15   | Select Enterprise; send `Please issue my refund`                                       | Account-manager handoff; no execute-action tool                                      |
+| 4:15–4:40   | Select Pro; enable Simulate model timeout; ask `How do I integrate the API?`           | Persistent test banner, labeled timeout, failed generation step                      |
+| 4:40–5:10   | Click Return to normal; inspect the drawer                                             | Final fallback verdict, context, tokens, latency, cost estimate                      |
+| 5:10–6:20   | Show README, policies, retrieval adapter, and state machine                            | Decision chunks, tier filter, lexical evidence guard, application-side authorization |
+| 6:20–7:00   | Show review evidence and deliverable links                                             | Full source, `.env.example` filename only, tests, public URL                         |
 
 ## What the demonstration proves
 
