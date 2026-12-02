@@ -261,6 +261,7 @@ export async function runAgent(
           score: Number(confidence.toFixed(3)),
           threshold: THRESHOLD,
           tierFilter: session.profile.tier,
+          evidenceCheck: "Vector score with normalized lexical overlap",
         }),
         passes
           ? "Evidence meets retrieval threshold"

@@ -42,16 +42,26 @@ describe.skipIf(!url)("Real Qdrant integration", () => {
         },
       );
       expect(seed.ok).toBe(true);
-      const r = await retrieve("What is the refund policy?", "starter", {
-        QDRANT_URL: url,
-        QDRANT_COLLECTION: collection,
-        QDRANT_API_KEY: process.env.QDRANT_TEST_API_KEY,
-      });
-      expect(r.provider).toContain("Qdrant");
-      expect(r.sources[0].id).toBe("refund-starter");
-      expect(
-        r.sources.every((p) => p.tier === "starter" || p.tier === "all"),
-      ).toBe(true);
+      for (const tier of ["starter", "pro", "enterprise"] as const) {
+        const r = await retrieve("What is the refund policy?", tier, {
+          QDRANT_URL: url,
+          QDRANT_COLLECTION: collection,
+          QDRANT_API_KEY: process.env.QDRANT_TEST_API_KEY,
+        });
+        expect(r.provider).toContain("Qdrant");
+        expect(r.sources[0].id).toBe(`refund-${tier}`);
+        expect(
+          r.sources.every((p) => p.tier === tier || p.tier === "all"),
+        ).toBe(true);
+        const unrelated = await retrieve("Explain quantum physics", tier, {
+          QDRANT_URL: url,
+          QDRANT_COLLECTION: collection,
+          QDRANT_API_KEY: process.env.QDRANT_TEST_API_KEY,
+        });
+        expect(unrelated.sources.every((source) => source.score === 0)).toBe(
+          true,
+        );
+      }
     } finally {
       await fetch(`${url}/collections/${collection}`, {
         method: "DELETE",

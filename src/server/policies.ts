@@ -170,6 +170,15 @@ export function embed(text: string): number[] {
 export function cosine(a: number[], b: number[]): number {
   return a.reduce((n, v, i) => n + v * (b[i] || 0), 0);
 }
+export function hasLexicalEvidence(
+  query: string,
+  policy: Pick<Citation, "title" | "section" | "content">,
+): boolean {
+  const terms = new Set(
+    words(`${policy.title} ${policy.section} ${policy.content}`),
+  );
+  return words(query).some((term) => terms.has(term));
+}
 export function localSearch(query: string, tier: Tier): Citation[] {
   const q = words(query),
     vector = embed(query);
@@ -180,10 +189,13 @@ export function localSearch(query: string, tier: Tier): Citation[] {
       const boost = q.some((w) => titleWords.includes(w)) ? 0.32 : 0;
       return {
         ...p,
-        score: Math.min(
-          0.98,
-          cosine(vector, embed(`${p.title} ${p.section} ${p.content}`)) + boost,
-        ),
+        score: !hasLexicalEvidence(query, p)
+          ? 0
+          : Math.min(
+              0.98,
+              cosine(vector, embed(`${p.title} ${p.section} ${p.content}`)) +
+                boost,
+            ),
       };
     })
     .sort((a, b) => b.score - a.score)

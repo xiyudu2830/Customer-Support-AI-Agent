@@ -1,4 +1,4 @@
-import { embed, localSearch } from "./policies";
+import { embed, hasLexicalEvidence, localSearch } from "./policies";
 import type { Citation, Env, Tier } from "../shared";
 export async function retrieve(
   query: string,
@@ -43,10 +43,12 @@ export async function retrieve(
   const sources = data.result.points
     .map((p) => ({
       ...p.payload,
-      score: Math.max(
-        p.score,
-        local.find((l) => l.id === p.payload.id)?.score || 0,
-      ),
+      score: !hasLexicalEvidence(query, p.payload)
+        ? 0
+        : Math.max(
+            p.score,
+            local.find((l) => l.id === p.payload.id)?.score || 0,
+          ),
     }))
     .filter((p) => p.tier === tier || p.tier === "all")
     .sort((a, b) => b.score - a.score)
