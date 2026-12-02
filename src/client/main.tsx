@@ -142,7 +142,8 @@ function App() {
     interruption = useRef<Promise<void>>(Promise.resolve()),
     generation = useRef(0),
     resettingRef = useRef(false),
-    bottom = useRef<HTMLDivElement>(null),
+    conversationScroll = useRef<HTMLDivElement>(null),
+    followConversation = useRef(true),
     textarea = useRef<HTMLTextAreaElement>(null),
     sendRef = useRef<(text: string, mode?: "chat" | "voice") => Promise<void>>(
       async () => {},
@@ -214,7 +215,9 @@ function App() {
     void load();
   }, []);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const scroll = conversationScroll.current;
+    if (scroll && followConversation.current)
+      scroll.scrollTo({ top: scroll.scrollHeight, behavior: "auto" });
   }, [messages, busy]);
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
@@ -279,6 +282,7 @@ function App() {
     setError("");
     setInput("");
     setBusy(true);
+    followConversation.current = true;
     const id = ++generation.current,
       abort = new AbortController();
     controller.current = abort;
@@ -721,6 +725,15 @@ function App() {
               )}
               <div
                 className="conversation-scroll"
+                ref={conversationScroll}
+                onScroll={(event) => {
+                  const scroll = event.currentTarget;
+                  followConversation.current =
+                    scroll.scrollHeight -
+                      scroll.scrollTop -
+                      scroll.clientHeight <
+                    120;
+                }}
                 aria-live="polite"
                 aria-relevant="additions text"
               >
@@ -892,7 +905,6 @@ function App() {
                         </div>
                       </article>
                     ))}
-                    <div ref={bottom} />
                   </div>
                 )}
               </div>
