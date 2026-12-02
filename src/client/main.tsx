@@ -43,6 +43,7 @@ import {
 import { useVoice } from "./useVoice";
 import { requestChat, interruptChat } from "./transport";
 import { SCENARIO_LABELS } from "../shared";
+import { ActionReceipt } from "./ActionReceipt";
 import type {
   AgentEvent,
   Citation,
@@ -383,7 +384,7 @@ function App() {
       .join("")
       .slice(0, 2) || "…";
   const nav = [
-    { id: "playground" as View, label: "Playground", icon: MessageSquare },
+    { id: "playground" as View, label: "Support desk", icon: MessageSquare },
     { id: "knowledge" as View, label: "Knowledge base", icon: BookOpen },
     { id: "history" as View, label: "Session history", icon: History },
   ];
@@ -462,7 +463,7 @@ function App() {
               Thoughtful conversations.
             </p>
             <button onClick={() => setGuide(true)}>
-              Explore the demo <ExternalLink size={13} />
+              How Relay works <ExternalLink size={13} />
             </button>
           </div>
           <button
@@ -496,7 +497,7 @@ function App() {
             <ChevronRight size={14} />
             <strong>
               {view === "playground"
-                ? "Playground"
+                ? "Support desk"
                 : view === "knowledge"
                   ? "Knowledge base"
                   : view === "history"
@@ -521,7 +522,7 @@ function App() {
             <div className="eyebrow">YOUR AI SUPPORT WORKSPACE</div>
             <h1>
               {view === "playground"
-                ? "A conversation that gets things done."
+                ? "Your support, in one place."
                 : view === "knowledge"
                   ? "Every answer starts with evidence."
                   : view === "history"
@@ -530,7 +531,7 @@ function App() {
             </h1>
             <p>
               {view === "playground"
-                ? "Talk naturally. Follow every step. Stay in the loop."
+                ? "Get answers, resolve account requests, and pick up where you left off."
                 : view === "knowledge"
                   ? "Tier-aware policies power grounded, traceable responses."
                   : view === "history"
@@ -801,6 +802,12 @@ function App() {
                               ))}
                             </div>
                           )}
+                          {m.action && (
+                            <ActionReceipt
+                              action={m.action}
+                              onCopy={() => void copy(m.action!.id, m.id)}
+                            />
+                          )}
                           {m.interrupted && (
                             <span className="interrupted">
                               <Square size={11} />
@@ -840,6 +847,43 @@ function App() {
                   </div>
                 )}
               </div>
+              {latest?.content && !busy && !resetting && (
+                <div
+                  className="follow-up-actions"
+                  aria-label="Continue the conversation"
+                >
+                  <span>Next steps</span>
+                  {latest.action?.status === "completed" ? (
+                    <button
+                      onClick={() =>
+                        void send(
+                          `What is the status of my ${latest.action!.type === "refund" ? "refund" : "cancellation"}?`,
+                        )
+                      }
+                    >
+                      Check request status
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() =>
+                        void send("What does my subscription plan include?")
+                      }
+                    >
+                      Explore my plan
+                    </button>
+                  )}
+                  <button
+                    onClick={() =>
+                      void send("Where can I download my invoices?")
+                    }
+                  >
+                    Find invoices
+                  </button>
+                  <button onClick={() => textarea.current?.focus()}>
+                    Ask another question
+                  </button>
+                </div>
+              )}
               <div className="composer-area">
                 {!messages.length && (
                   <div className="suggestion-hint">
@@ -935,7 +979,7 @@ function App() {
               <section className="context-section">
                 <div className="section-label">
                   <UserRound size={15} />
-                  Customer profile<span>DEMO</span>
+                  Customer profile<span>SAMPLE</span>
                 </div>
                 <div className="customer">
                   <span className="customer-avatar">
@@ -1107,8 +1151,8 @@ function App() {
             <div className="content-toolbar">
               <span>
                 <BookOpen size={19} />
-                {policies.length} policy chunks{" "}
-                <small>· 384-dimensional vectors</small>
+                {policies.length} support articles{" "}
+                <small>· Policies and account guides</small>
               </span>
               <div className="search-field">
                 <Search size={16} />
@@ -1216,7 +1260,7 @@ function App() {
                   className="primary-button"
                   onClick={() => setView("playground")}
                 >
-                  Open playground
+                  Open support desk
                 </button>
               </div>
             )}
@@ -1225,13 +1269,13 @@ function App() {
           <section className="content-page settings-page">
             <div className="settings-card">
               <FlaskConical size={23} />
-              <h2>Demo controls</h2>
+              <h2>Customer context</h2>
               <p>
-                Switch server-owned customer fixtures to exercise the same
-                policy checks.
+                Explore support for different sample accounts. Changing the
+                customer starts a new conversation and turns off service tests.
               </p>
               <label>
-                Customer scenario
+                Sample customer
                 <select
                   value={profile}
                   disabled={resetting || !session}
@@ -1253,7 +1297,7 @@ function App() {
                 </select>
               </label>
               <label>
-                Upstream failure simulation
+                Service resilience test
                 <select
                   value={scenario}
                   onChange={(e) => setScenario(e.target.value as Scenario)}
@@ -1267,7 +1311,8 @@ function App() {
                 </select>
               </label>
               <p className="settings-hint">
-                Failure simulation applies to your next messages until changed.
+                Optional review tool. A test banner stays visible until you
+                return to normal operation.
               </p>
             </div>
             <div className="settings-card">
@@ -1473,7 +1518,7 @@ function App() {
           </span>
           <span>Built with care. Grounded in context.</span>
           <button onClick={() => setGuide(true)}>
-            About this demo <ExternalLink size={12} />
+            About Relay <ExternalLink size={12} />
           </button>
         </footer>
       </main>

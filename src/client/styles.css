@@ -55,6 +55,86 @@
   color: #735322;
   font-size: 13px;
 }
+.action-receipt {
+  margin-top: 16px;
+  padding: 16px;
+  max-width: 620px;
+  border: 1px solid #cee1d4;
+  border-radius: 12px;
+  background: #f7fbf8;
+}
+.action-receipt.review {
+  border-color: #e6dbc4;
+  background: #fdfbf5;
+}
+.receipt-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #245c43;
+}
+.receipt-heading strong {
+  font-size: 15px;
+}
+.receipt-heading > span {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.action-receipt p {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.receipt-reference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.receipt-reference code {
+  margin-left: 6px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.receipt-reference button {
+  display: flex;
+  padding: 8px;
+  border-radius: 6px;
+}
+.receipt-reference button:hover {
+  background: #e8f1eb;
+}
+.action-receipt > small {
+  display: block;
+  color: #66766c;
+  line-height: 1.5;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.follow-up-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px 0;
+}
+.follow-up-actions > span {
+  color: #66766c;
+  font-size: 13px;
+  margin-right: 2px;
+}
+.follow-up-actions button {
+  font-size: 13px;
+  padding: 8px 11px;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
+  background: #fff;
+}
+.follow-up-actions button:hover {
+  background: #eef5ef;
+  border-color: #acc7b4;
+}
 @media (max-width: 640px) {
   .simulation-banner {
     margin: 0 16px 16px;
