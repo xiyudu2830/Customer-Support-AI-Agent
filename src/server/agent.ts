@@ -103,6 +103,7 @@ export async function runAgent(
     createdAt: new Date().toISOString(),
     mode,
     steps,
+    ...(scenario !== "none" ? { simulation: scenario } : {}),
   };
   let firstToken = 0;
   const send = (text: string) => {
@@ -300,7 +301,7 @@ export async function runAgent(
           () => {
             if (scenario === "tool_failure")
               throw new Error(
-                "The action service failed. No action was committed.",
+                "Simulated action service failure. No action was committed",
               );
             if (existing) return existing;
             // Demo fixtures: 5 days since payment, 12 calls. Policy-bound authorization is outside the model.
@@ -334,7 +335,7 @@ export async function runAgent(
           "Load tier guide",
           () => {
             throw new Error(
-              "The guide service failed. No action was committed.",
+              "Simulated guide service failure. No action was committed",
             );
           },
           "Load supporting guide",
@@ -366,8 +367,8 @@ export async function runAgent(
           await wait(fast ? 0 : 1000, signal);
           throw new Error(
             scenario === "timeout"
-              ? "The model request timed out"
-              : "The model rate limit was reached",
+              ? "Simulated model timeout (test scenario)"
+              : "Simulated model rate limit (test scenario)",
           );
         },
         "Call model provider",
@@ -443,7 +444,7 @@ export async function runAgent(
     const completedAction = action?.status === "completed" ? action : undefined;
     if (!action || action.type !== "handoff") await handoff(reason);
     assistant.content = "";
-    const fallback = `${reason}. I’ve safely paused this request and created handoff **${action!.id}**. No additional account changes were made.${completedAction ? ` Your completed simulated action is preserved: **${completedAction.id}**.` : ""}\n\nYou can retry with the same session; completed actions are not repeated.`;
+    const fallback = `${reason}. I’ve safely paused this request and created a simulated handoff **${action!.id}**. No additional account changes were made.${completedAction ? ` Your completed simulated action is preserved: **${completedAction.id}**.` : ""}\n\n${scenario !== "none" ? "Turn off failure simulation to retry normally. " : ""}You can retry with the same session; completed actions are not repeated.`;
     send(fallback);
     model = provider.enabled ? "Provider fallback" : "Demo fallback";
   }

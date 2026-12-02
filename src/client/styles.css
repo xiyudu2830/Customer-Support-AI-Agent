@@ -19,6 +19,51 @@
 * {
   box-sizing: border-box;
 }
+.simulation-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 36px 20px;
+  padding: 16px 20px;
+  border: 1px solid #dfcba3;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #735322;
+}
+.simulation-banner > svg {
+  flex-shrink: 0;
+}
+.simulation-banner div {
+  flex: 1;
+}
+.simulation-banner p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.simulation-banner button {
+  padding: 9px 13px;
+  border: 1px solid #dfcba3;
+  border-radius: 8px;
+  font-weight: 600;
+  background: #fff;
+}
+.simulation-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  color: #735322;
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .simulation-banner {
+    margin: 0 16px 16px;
+    flex-wrap: wrap;
+  }
+  .simulation-banner button {
+    margin-left: 34px;
+  }
+}
 body {
   margin: 0;
 }

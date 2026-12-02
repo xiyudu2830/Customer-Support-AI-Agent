@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { useVoice } from "./useVoice";
 import { requestChat, interruptChat } from "./transport";
+import { SCENARIO_LABELS } from "../shared";
 import type {
   AgentEvent,
   Citation,
@@ -517,6 +518,21 @@ function App() {
             </button>
           </div>
         )}
+        {scenario !== "none" && (
+          <div className="simulation-banner" role="status">
+            <FlaskConical size={20} />
+            <div>
+              <strong>Service test active: {SCENARIO_LABELS[scenario]}</strong>
+              <p>
+                Upcoming messages use a simulated failure. Turn this off for
+                normal support.
+              </p>
+            </div>
+            <button disabled={busy} onClick={() => setScenario("none")}>
+              Return to normal
+            </button>
+          </div>
+        )}
         {view === "playground" ? (
           <div className="workspace-grid">
             <section className="conversation-panel">
@@ -693,6 +709,12 @@ function App() {
                               )}
                             </time>
                           </div>
+                          {m.simulation && (
+                            <span className="simulation-tag">
+                              <FlaskConical size={13} />
+                              Test scenario · {SCENARIO_LABELS[m.simulation]}
+                            </span>
+                          )}
                           {m.steps && m.steps.length > 0 && (
                             <button
                               className={`step-summary ${m.steps.some((s) => s.status === "error") ? "has-error" : ""}`}
@@ -1199,9 +1221,11 @@ function App() {
                   onChange={(e) => setScenario(e.target.value as Scenario)}
                 >
                   <option value="none">Normal operation</option>
-                  <option value="timeout">LLM timeout</option>
-                  <option value="rate_limit">LLM rate limit (429)</option>
-                  <option value="tool_failure">Tool service failure</option>
+                  <option value="timeout">Simulate model timeout</option>
+                  <option value="rate_limit">Simulate rate limit (429)</option>
+                  <option value="tool_failure">
+                    Simulate tool service failure
+                  </option>
                 </select>
               </label>
               <p className="settings-hint">

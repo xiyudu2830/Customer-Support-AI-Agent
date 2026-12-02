@@ -185,9 +185,14 @@ describe("Grounded support orchestration", () => {
       expect(result.escalated).toBe(true);
       expect(result.action?.type).toBe("handoff");
       expect(result.content).toContain("retry");
+      expect(result.content).toContain("Simulated");
+      expect(result.simulation).toBe(scenario);
+      expect(result.content).toContain("Turn off failure simulation");
       expect(result.steps?.some((s) => s.status === "error")).toBe(true);
       expect(result.trace?.verification).toContain("Fallback:");
-      const finalTrace = events.filter((event) => event.type === "trace").at(-1);
+      const finalTrace = events
+        .filter((event) => event.type === "trace")
+        .at(-1);
       expect(finalTrace?.data).toEqual(result.trace);
       expect(result.trace?.tools).toContain("create_handoff");
     },

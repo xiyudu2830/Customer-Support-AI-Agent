@@ -1,5 +1,11 @@
 export type Tier = "starter" | "pro" | "enterprise";
 export type Scenario = "none" | "timeout" | "rate_limit" | "tool_failure";
+export const SCENARIO_LABELS: Record<Scenario, string> = {
+  none: "Normal operation",
+  timeout: "Model timeout",
+  rate_limit: "Model rate limit",
+  tool_failure: "Tool service failure",
+};
 export interface Profile {
   id: string;
   name: string;
@@ -62,6 +68,7 @@ export interface Message {
   action?: Action;
   escalated?: boolean;
   interrupted?: boolean;
+  simulation?: Exclude<Scenario, "none">;
   createdAt: string;
 }
 export interface Session {
