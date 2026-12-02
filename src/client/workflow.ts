@@ -29,6 +29,37 @@ const stages = [
 ];
 
 export function workflowFor(message?: Message) {
+  if (
+    message?.steps?.some((step) =>
+      ["understand_request", "interpret_request"].includes(step.id),
+    ) &&
+    !message.steps.some((step) => step.id === "verify_identity")
+  ) {
+    const understanding =
+      message.steps.find((step) => step.id === "understand_request") ||
+      message.steps.find((step) => step.id === "interpret_request");
+    return [
+      {
+        id: "understand_request",
+        name: "Understand your request",
+        sub: "Find the right next step",
+        status: understanding?.status,
+      },
+      {
+        id: "resolution",
+        name:
+          message.resolution === "clarification"
+            ? "Ask a focused question"
+            : "Continue the conversation",
+        sub: "No account changes requested",
+        status: message.interrupted
+          ? ("error" as const)
+          : message.content
+            ? ("done" as const)
+            : undefined,
+      },
+    ];
+  }
   return stages.map((stage) => {
     let status: Step["status"] | undefined;
     if (stage.id !== "resolution") {

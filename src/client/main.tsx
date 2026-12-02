@@ -879,7 +879,11 @@ function App() {
                                   ?.name ||
                                   (m.escalated
                                     ? "Handed off for review"
-                                    : `${m.steps.filter((s) => s.status === "done").length} steps completed`)}
+                                    : m.resolution === "clarification"
+                                      ? "A quick question"
+                                      : m.resolution === "conversation"
+                                        ? "Here to help"
+                                        : `${m.steps.filter((s) => s.status === "done").length} steps completed`)}
                               </span>
                               <ChevronRight size={13} />
                             </button>
@@ -956,32 +960,21 @@ function App() {
                   aria-label="Continue the conversation"
                 >
                   <span>Next steps</span>
-                  {latest.action?.status === "completed" ? (
-                    <button
-                      onClick={() =>
-                        void send(
-                          `What is the status of my ${latest.action!.type === "refund" ? "refund" : "cancellation"}?`,
-                        )
-                      }
-                    >
-                      Check request status
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() =>
-                        void send("What does my subscription plan include?")
-                      }
-                    >
-                      Explore my plan
-                    </button>
-                  )}
-                  <button
-                    onClick={() =>
-                      void send("Where can I download my invoices?")
-                    }
-                  >
-                    Find invoices
-                  </button>
+                  {(
+                    latest.suggestions || [
+                      "What can you help me with?",
+                      "Where can I download my invoices?",
+                    ]
+                  )
+                    .slice(0, 3)
+                    .map((question) => (
+                      <button
+                        key={question}
+                        onClick={() => void send(question)}
+                      >
+                        {question}
+                      </button>
+                    ))}
                   <button onClick={() => textarea.current?.focus()}>
                     Ask another question
                   </button>
@@ -991,7 +984,7 @@ function App() {
                 {!messages.length && (
                   <div className="suggestion-hint">
                     <Sparkles size={13} />A good place to start? Ask about your
-                    account.
+                    account, or describe what's going wrong in your own words.
                   </div>
                 )}
                 <form
@@ -1176,7 +1169,7 @@ function App() {
               <section className="context-section policies-section">
                 <div className="section-label">
                   <BookOpen size={15} />
-                  Connected knowledge<span>{policies.length || 12}</span>
+                  Connected knowledge<span>{policies.length || "…"}</span>
                 </div>
                 {(latest?.citations?.length
                   ? latest.citations
@@ -1221,7 +1214,10 @@ function App() {
                 <ShieldCheck size={19} />
                 <div>
                   <strong>Confidence over guesswork.</strong>
-                  <p>When evidence falls short, Relay brings in a human.</p>
+                  <p>
+                    Relay asks for details, finds guidance, and brings in a
+                    specialist when needed.
+                  </p>
                 </div>
               </div>
             </aside>
